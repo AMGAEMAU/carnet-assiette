@@ -98,7 +98,20 @@ async function demarrer() {
   await rendre();
   demarrerSync().catch(e => console.warn(e));
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window) {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* cadre intégré ou navigateur restrictif */ });
+    // Nouvelle version installée : on recharge pour utiliser des fichiers tous de la même version.
+    const avaitControleur = !!navigator.serviceWorker.controller;
+    let rechargee = false;
+    const recharger = () => { if (!rechargee) { rechargee = true; location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!avaitControleur) return;
+      const a = document.activeElement;
+      const occupe = vueCourante === 'ajouter' || document.querySelector('dialog[open]') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+      if (occupe) toast('Une nouvelle version de l’appli est prête', { action: 'Recharger', onAction: recharger, duree: 15000 });
+      else recharger();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => { /* cadre intégré ou navigateur restrictif */ });
   }
   // Demande au navigateur de ne pas effacer la base locale en cas de manque de place.
   navigator.storage?.persist?.().catch(() => {});

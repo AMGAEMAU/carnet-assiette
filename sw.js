@@ -1,8 +1,9 @@
 // Service worker : l'application se charge sans réseau.
-// Fichiers de l'appli : servis depuis le cache, mis à jour en arrière-plan.
+// Fichiers de l'appli : servis depuis le cache de la version, tous téléchargés ensemble à l'installation
+// (sans passer par le cache HTTP), pour ne jamais mélanger deux versions.
 // Données (Supabase, Open Food Facts) : jamais mises en cache ici, la base locale s'en charge.
 
-const VERSION = 'carnet-assiette-v1.1.1';
+const VERSION = 'carnet-assiette-v1.1.2';
 const COQUILLE = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './icons/icone.svg', './icons/icone-192.png',
   './js/main.js', './js/util.js', './js/store.js', './js/etat.js', './js/scoring.js', './js/coach.js', './js/bilans.js',
@@ -15,7 +16,9 @@ const COQUILLE = [
 const EXTERNES_OK = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(COQUILLE.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -27,12 +30,23 @@ self.addEventListener('fetch', e => {
   if (!memeOrigine && !EXTERNES_OK.includes(url.hostname)) return;
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
-    const enCache = await cache.match(req, { ignoreSearch: memeOrigine });
+    if (memeOrigine) {
+      // Fichiers de l'appli : uniquement ceux de la version installée.
+      const enCache = await cache.match(req, { ignoreSearch: true })
+        || (req.mode === 'navigate' ? await cache.match('./index.html') : null);
+      if (enCache) return enCache;
+      try {
+        const r = await fetch(req, { cache: 'no-cache' });
+        if (r.ok) cache.put(req, r.clone());
+        return r;
+      } catch {
+        return req.mode === 'navigate' ? ((await cache.match('./index.html')) || Response.error()) : Response.error();
+      }
+    }
+    // Polices et bibliothèques externes : cache d'abord, rafraîchi en arrière-plan.
+    const enCache = await cache.match(req);
     const reseau = fetch(req).then(r => { if (r && (r.ok || r.type === 'opaque')) cache.put(req, r.clone()); return r; }).catch(() => null);
     if (enCache) { e.waitUntil(reseau); return enCache; }
-    const r = await reseau;
-    if (r) return r;
-    if (req.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
-    return Response.error();
+    return (await reseau) || Response.error();
   })());
 });
