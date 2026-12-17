@@ -306,3 +306,6 @@ dialog .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap:
   main { padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.panier-famille { grid-template-columns: 1fr; }
+.segments-petits { padding: 2px; }
+.segments-petits button { padding: 3px 9px; font-size: .78rem; }

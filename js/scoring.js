@@ -63,7 +63,12 @@ export function indexer(profil, { saisies, activites, pesees }) {
 // ---------- Mesure d'un élément ----------
 export function itemGrammes(it) {
   if (it.type === 'aliment') return it.grammes || 0;
-  if (it.type === 'famille') { const f = FAMILLE[it.famille]; return f ? f.g * (it.nb || 1) * (TAILLE[it.taille || 'normal']?.mult || 1) : 0; }
+  if (it.type === 'famille') {
+    const f = FAMILLE[it.famille]; if (!f) return 0;
+    if (it.mesure === 'g') return it.grammes || 0;
+    if (it.mesure === 'piece') return (it.g_piece || f.g) * (it.nb || 1);
+    return f.g * (it.nb || 1) * (TAILLE[it.taille || 'normal']?.mult || 1);
+  }
   return 0;
 }
 export function itemMl(it) { return it.type === 'boisson' ? (CONTENANT[it.contenant]?.ml || 200) * (it.nb || 1) : 0; }
@@ -91,6 +96,8 @@ export function itemLibelle(it) {
   if (it.type === 'famille') {
     const f = FAMILLE[it.famille]; const t = TAILLE[it.taille || 'normal'];
     const base = it.libelle ? `${it.libelle} (${f?.nom.toLowerCase()})` : f?.nom || it.famille;
+    if (it.mesure === 'g') return `${base} · ${Math.round(it.grammes || 0)} g`;
+    if (it.mesure === 'piece') { const n = it.nb || 1; return `${base} · ${n} pièce${n > 1 ? 's' : ''} de ${Math.round(it.g_piece || 0)} g`; }
     return `${base} · ${it.nb > 1 ? it.nb + ' × ' : ''}${f?.unite}${t && t.id !== 'normal' ? ', ' + t.nom.toLowerCase() : ''}`;
   }
   if (it.type === 'boisson') { const b = BOISSON[it.boisson]; const c = CONTENANT[it.contenant]; return `${b?.nom || 'Boisson'} · ${it.nb > 1 ? it.nb + ' × ' : ''}${(c?.nom || '').toLowerCase()}`; }

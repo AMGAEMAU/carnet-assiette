@@ -2,8 +2,8 @@
 
 import * as store from '../store.js';
 import { profilActif, foyer, aliments, repasTypes, habitudes, saisiesDuJour } from '../etat.js';
-import { FAMILLES, FAMILLE, TAILLES, MOMENTS, MOMENT, BOISSONS, BOISSON, CONTENANTS, CONTENANT, CONTEXTE, MAINS, momentPourHeure } from '../data/referentiels.js';
-import { itemLibelle, itemFamille } from '../scoring.js';
+import { FAMILLES, FAMILLE, TAILLES, MOMENTS, MOMENT, BOISSONS, BOISSON, CONTENANTS, CONTENANT, CONTEXTE, MAINS, momentPourHeure, PIECES_COURANTES, MESURES, poidsPiece } from '../data/referentiels.js';
+import { itemLibelle, itemFamille, itemGrammes } from '../scoring.js';
 import { couleurFamille } from '../coach.js';
 import { esc, today, heureStr, minutes, uuid, toast, debounce, fmtNum } from '../util.js';
 import { badgeNs, badgeNova, dialogue, vide } from './commun.js';
@@ -79,10 +79,13 @@ export function rendre(el, app) {
 
   function onglet() {
     if (B.onglet === 'rapide') return `<div class="tuiles">${FAMILLES.map(f => {
-      const n = B.items.filter(i => i.type === 'famille' && i.famille === f.id).reduce((s, i) => s + (i.nb || 1), 0);
+      const n = B.items.filter(i => i.type === 'famille' && i.famille === f.id && (i.mesure || 'main') === 'main').reduce((s, i) => s + (i.nb || 1), 0);
       return `<button type="button" class="tuile" data-famille="${f.id}" title="${esc(f.exemples)}"><span class="bande" style="background:var(--f-${f.couleur})"></span><b>${esc(f.nom)}</b><small>1 ${esc(f.unite)}</small>${n ? `<span class="compte">${n}</span>` : ''}</button>`;
     }).join('')}</div>
-    <p class="petit discret" style="margin-top:8px">${esc(MAINS.poing)}. ${esc(MAINS.paume)}.</p>`;
+    <div style="display:grid;gap:6px;margin-top:12px"><span class="label">À la pièce</span>
+      <div class="puces">${PIECES_COURANTES.map((x, k) => { const n = B.items.filter(i => i.type === 'famille' && i.mesure === 'piece' && i.famille === x.famille && i.libelle === x.libelle).reduce((s, i) => s + (i.nb || 1), 0);
+        return `<button type="button" class="puce" data-piece="${k}">${esc(x.nom)}${n ? ` <b>× ${n}</b>` : ''}</button>`; }).join('')}</div></div>
+    <p class="petit discret" style="margin-top:8px">${esc(MAINS.poing)}. ${esc(MAINS.paume)}. Pour être plus précis, choisis « Pièces » ou « Grammes » sur la ligne de l’aliment, dans le repas.</p>`;
     if (B.onglet === 'boisson') return `<div class="carte">
       <div class="puces" role="group" aria-label="Boisson">${BOISSONS.map(b => `<button type="button" class="puce" data-boisson="${b.id}" aria-pressed="${B.boisson === b.id}">${esc(b.nom)}</button>`).join('')}</div>
       <div class="puces" role="group" aria-label="Contenant">${CONTENANTS.map(c => `<button type="button" class="puce" data-contenant="${c.id}" aria-pressed="${B.contenant === c.id}">${esc(c.nom)} <span class="discret">${c.ml} ml</span></button>`).join('')}</div>
@@ -114,10 +117,22 @@ export function rendre(el, app) {
   function lignePanier(it, i) {
     const f = itemFamille(it);
     const pastille = f ? `<span class="pastille-fam" style="background:${couleurFamille(f)}"></span>` : '';
-    if (it.type === 'famille') return `<div class="panier-ligne"><div class="nom"><span>${pastille}<b>${esc(FAMILLE[it.famille]?.nom)}</b> <span class="petit discret">${esc(FAMILLE[it.famille]?.unite)}</span></span>
-        <div class="rangee" style="flex-wrap:nowrap"><input type="text" data-libelle="${i}" value="${esc(it.libelle || '')}" placeholder="Précision (facultatif)" list="s-libelles" aria-label="Précision">
-        <select data-taille="${i}" aria-label="Taille de portion" style="width:auto;min-height:32px;padding:4px 8px;font-size:.88rem">${TAILLES.map(t => `<option value="${t.id}" ${t.id === (it.taille || 'normal') ? 'selected' : ''}>${t.nom}</option>`).join('')}</select></div></div>
-      <div class="rangee" style="flex-direction:column;gap:4px;align-items:flex-end"><div class="stepper"><button type="button" data-nb="${i}" data-d="-1" aria-label="Moins">−</button><span>${it.nb || 1}</span><button type="button" data-nb="${i}" data-d="1" aria-label="Plus">+</button></div></div></div>`;
+    if (it.type === 'famille') {
+      const mes = it.mesure || 'main';
+      const f = FAMILLE[it.famille];
+      const stepper = `<div class="stepper"><button type="button" data-nb="${i}" data-d="-1" aria-label="Moins">−</button><span>${it.nb || 1}</span><button type="button" data-nb="${i}" data-d="1" aria-label="Plus">+</button></div>`;
+      const champ = (attr, val, max, larg = 76) => `<input type="number" ${attr}="${i}" value="${Math.round(val || 0) || ''}" min="1" max="${max}" inputmode="numeric" style="width:${larg}px;min-height:32px;padding:4px 8px" aria-label="Grammes">`;
+      const reglage = mes === 'g'
+        ? `<label class="rangee petit discret" style="flex-wrap:nowrap;gap:6px">${champ('data-g-total', it.grammes, 3000, 90)} g</label><button type="button" class="btn btn-discret btn-petit btn-danger" data-retirer="${i}" aria-label="Retirer">✕</button>`
+        : mes === 'piece'
+          ? `${stepper}<label class="rangee petit discret" style="flex-wrap:nowrap;gap:6px">× ${champ('data-g-piece', it.g_piece, 1000)} g</label>`
+          : `<select data-taille="${i}" aria-label="Taille de portion" style="width:auto;min-height:32px;padding:4px 8px;font-size:.88rem">${TAILLES.map(t => `<option value="${t.id}" ${t.id === (it.taille || 'normal') ? 'selected' : ''}>${t.nom}</option>`).join('')}</select>${stepper}`;
+      return `<div class="panier-ligne panier-famille"><div class="nom">
+        <div class="rangee" style="justify-content:space-between"><span>${pastille}<b>${esc(f?.nom)}</b> <span class="petit discret">${mes === 'main' ? esc(f?.unite) : '≈ ' + Math.round(itemGrammes(it)) + ' g'}</span></span>
+          <div class="segments segments-petits" role="group" aria-label="Façon de mesurer">${MESURES.map(m => `<button type="button" data-mesure="${i}" data-val="${m.id}" aria-pressed="${mes === m.id}">${m.nom}</button>`).join('')}</div></div>
+        <input type="text" data-libelle="${i}" value="${esc(it.libelle || '')}" placeholder="Précision : œufs, haricots verts…" list="s-libelles" aria-label="Précision">
+        <div class="rangee">${reglage}</div></div></div>`;
+    }
     if (it.type === 'aliment') return `<div class="panier-ligne"><div class="nom"><span>${pastille}<b>${esc(it.aliment?.nom)}</b> ${badgeNs(it.aliment?.nutriscore)}</span>
         <label class="rangee petit discret" style="flex-wrap:nowrap">Quantité <input type="number" data-grammes="${i}" value="${Math.round(it.grammes)}" min="1" max="3000" inputmode="numeric" style="width:90px;min-height:32px;padding:4px 8px"> g</label></div>
       <button type="button" class="btn btn-discret btn-petit btn-danger" data-retirer="${i}" aria-label="Retirer">✕</button></div>`;
@@ -202,6 +217,7 @@ export function rendre(el, app) {
   }
 
   async function enregistrer(items = B.items, depuisFavori = null) {
+    items = items.map(({ g_piece_manuel, ...it }) => it);
     const f = foyer();
     let photoInfo = B.retirerPhoto ? null : B.photo;
     if (B.photoBlob && !depuisFavori) { const id = uuid(); await store.putPhoto(id, B.photoBlob); photoInfo = { id, chemin: null }; }
@@ -224,8 +240,14 @@ export function rendre(el, app) {
     el.querySelectorAll('[data-moment]').forEach(b => b.addEventListener('click', () => { B.moment = b.dataset.moment; B.momentChoisi = true; dessiner(); }));
     el.querySelectorAll('[data-onglet]').forEach(b => b.addEventListener('click', () => { B.onglet = b.dataset.onglet; B.off = null; dessiner(); if (B.onglet === 'precis') $('#s-recherche')?.focus(); }));
     el.querySelectorAll('[data-famille]').forEach(b => b.addEventListener('click', () => {
-      const ex = B.items.find(i => i.type === 'famille' && i.famille === b.dataset.famille && !i.libelle && (i.taille || 'normal') === 'normal');
+      const ex = B.items.find(i => i.type === 'famille' && i.famille === b.dataset.famille && !i.libelle && (i.mesure || 'main') === 'main' && (i.taille || 'normal') === 'normal');
       if (ex) ex.nb = (ex.nb || 1) + 1; else B.items.push({ type: 'famille', famille: b.dataset.famille, nb: 1, taille: 'normal', libelle: '' });
+      dessiner();
+    }));
+    el.querySelectorAll('[data-piece]').forEach(b => b.addEventListener('click', () => {
+      const x = PIECES_COURANTES[b.dataset.piece];
+      const ex = B.items.find(i => i.type === 'famille' && i.mesure === 'piece' && i.famille === x.famille && i.libelle === x.libelle);
+      if (ex) ex.nb = (ex.nb || 1) + 1; else B.items.push({ type: 'famille', famille: x.famille, libelle: x.libelle, mesure: 'piece', nb: 1, g_piece: x.g });
       dessiner();
     }));
     el.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', async () => {
@@ -242,7 +264,26 @@ export function rendre(el, app) {
       dessiner();
     }));
     el.querySelectorAll('[data-retirer]').forEach(b => b.addEventListener('click', () => { B.items.splice(Number(b.dataset.retirer), 1); dessiner(); }));
-    el.querySelectorAll('[data-libelle]').forEach(i => i.addEventListener('input', () => { B.items[i.dataset.libelle].libelle = i.value; }));
+    el.querySelectorAll('[data-libelle]').forEach(i => i.addEventListener('input', () => {
+      const it = B.items[i.dataset.libelle]; it.libelle = i.value;
+      // Le poids d'une pièce suit la précision tant qu'il n'a pas été corrigé à la main.
+      if (it.mesure === 'piece' && !it.g_piece_manuel) {
+        it.g_piece = poidsPiece(it.famille, it.libelle);
+        const c = el.querySelector(`[data-g-piece="${i.dataset.libelle}"]`); if (c) c.value = it.g_piece;
+      }
+    }));
+    el.querySelectorAll('[data-mesure]').forEach(b => b.addEventListener('click', () => {
+      const it = B.items[b.dataset.mesure]; const avant = it.mesure || 'main'; const apres = b.dataset.val;
+      if (avant === apres) return;
+      const g = Math.round(itemGrammes(it));
+      if (apres === 'g') { it.grammes = g || FAMILLE[it.famille]?.g; }
+      if (apres === 'piece') { it.g_piece = poidsPiece(it.famille, it.libelle); it.g_piece_manuel = false; it.nb = Math.max(1, Math.round(g / it.g_piece)) || 1; }
+      if (apres === 'main') { it.nb = Math.max(1, Math.round(g / (FAMILLE[it.famille]?.g || g || 1))); it.taille = 'normal'; }
+      it.mesure = apres;
+      dessiner();
+    }));
+    el.querySelectorAll('[data-g-total]').forEach(c => c.addEventListener('input', () => { B.items[c.dataset.gTotal].grammes = Number(c.value) || 0; }));
+    el.querySelectorAll('[data-g-piece]').forEach(c => c.addEventListener('input', () => { const it = B.items[c.dataset.gPiece]; it.g_piece = Number(c.value) || 0; it.g_piece_manuel = true; }));
     el.querySelectorAll('[data-taille]').forEach(s => s.addEventListener('change', () => { B.items[s.dataset.taille].taille = s.value; }));
     el.querySelectorAll('[data-grammes]').forEach(i => i.addEventListener('input', () => { B.items[i.dataset.grammes].grammes = Number(i.value) || 0; }));
     // Boissons
@@ -304,7 +345,7 @@ export function rendre(el, app) {
     el.querySelectorAll('[data-habitude]').forEach(b => b.addEventListener('click', () => {
       const h = habitudes(p.id, 8)[b.dataset.habitude];
       if (h.type === 'aliment') ajouterItem({ type: 'aliment', aliment: h.aliment, grammes: h.grammes });
-      else ajouterItem({ type: 'famille', famille: h.famille, libelle: h.libelle, nb: 1, taille: 'normal' });
+      else { const { frequence, ...it } = h; ajouterItem(it); }
     }));
   }
 

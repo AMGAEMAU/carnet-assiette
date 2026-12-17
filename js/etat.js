@@ -6,7 +6,7 @@ import { ALIMENTS_GENERIQUES } from './data/aliments-generiques.js';
 import { COULEURS_PROFIL } from './data/referentiels.js';
 import { uuid, nowIso } from './util.js';
 
-export const VERSION_APPLI = '1.0.0';
+export const VERSION_APPLI = '1.1.0';
 
 export function foyer() { return store.all('foyers')[0] || null; }
 
@@ -75,7 +75,9 @@ export function habitudes(profilId, limite = 12) {
     for (const it of s.items || []) {
       let cle, val;
       if (it.type === 'aliment') { cle = 'a:' + it.aliment?.id; val = { type: 'aliment', aliment: it.aliment, grammes: it.grammes }; }
-      else if (it.type === 'famille' && it.libelle) { cle = 'f:' + it.famille + ':' + it.libelle.toLowerCase(); val = { type: 'famille', famille: it.famille, libelle: it.libelle, nb: 1, taille: 'normal' }; }
+      else if (it.type === 'famille' && it.libelle) { cle = 'f:' + it.famille + ':' + it.libelle.toLowerCase(); val = it.mesure === 'g' ? { type: 'famille', famille: it.famille, libelle: it.libelle, mesure: 'g', grammes: it.grammes }
+        : it.mesure === 'piece' ? { type: 'famille', famille: it.famille, libelle: it.libelle, mesure: 'piece', nb: it.nb || 1, g_piece: it.g_piece }
+        : { type: 'famille', famille: it.famille, libelle: it.libelle, nb: 1, taille: 'normal' }; }
       else continue;
       const c = compte.get(cle) || { n: 0, val }; c.n++; compte.set(cle, c);
     }

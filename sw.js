@@ -2,7 +2,7 @@
 // Fichiers de l'appli : servis depuis le cache, mis à jour en arrière-plan.
 // Données (Supabase, Open Food Facts) : jamais mises en cache ici, la base locale s'en charge.
 
-const VERSION = 'carnet-assiette-v1.0.0';
+const VERSION = 'carnet-assiette-v1.1.0';
 const COQUILLE = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './icons/icone.svg', './icons/icone-192.png',
   './js/main.js', './js/util.js', './js/store.js', './js/etat.js', './js/scoring.js', './js/coach.js', './js/bilans.js',

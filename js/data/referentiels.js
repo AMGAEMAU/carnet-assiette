@@ -130,3 +130,62 @@ export const CONTEXTE = {
 };
 
 export const COULEURS_PROFIL = ['#2F7D5B', '#C2603B', '#3D6FA8', '#8A5BB5', '#B7862A', '#2A8C8C'];
+
+// ---------- Saisie à la pièce ----------
+/** Poids moyen d'une pièce, reconnu d'après la précision saisie (premier motif trouvé). */
+export const PIECES = [
+  [/œuf|oeuf/i, 'œuf', 55],
+  [/clémentine|clementine|mandarine/i, 'clémentine', 70],
+  [/kiwi/i, 'kiwi', 75],
+  [/abricot/i, 'abricot', 45],
+  [/prune|mirabelle/i, 'prune', 35],
+  [/fraise/i, 'fraise', 15],
+  [/banane/i, 'banane', 120],
+  [/pommes? de terre|patates?/i, 'pomme de terre', 100],
+  [/pomme|poire|orange|pêche|peche|nectarine/i, 'fruit moyen', 150],
+  [/tomate/i, 'tomate', 120],
+  [/carotte/i, 'carotte', 80],
+  [/petit[- ]suisse/i, 'petit-suisse', 60],
+  [/yaourt|yogourt|crème dessert|creme dessert/i, 'pot', 125],
+  [/biscotte/i, 'biscotte', 10],
+  [/tranche.*pain|tartine|pain de mie/i, 'tranche de pain', 30],
+  [/pain au chocolat|chocolatine/i, 'pain au chocolat', 70],
+  [/croissant|viennoiserie|brioche/i, 'viennoiserie', 60],
+  [/jambon/i, 'tranche de jambon', 45],
+  [/saucisse|merguez/i, 'saucisse', 100],
+  [/steak|burger/i, 'steak', 100],
+  [/nugget|pané/i, 'nugget', 20],
+  [/carré.*chocolat|chocolat/i, 'carré de chocolat', 5],
+  [/cookie/i, 'cookie', 20],
+  [/biscuit|gâteau sec|gateau sec/i, 'biscuit', 10],
+  [/bonbon/i, 'bonbon', 5],
+  [/portion|fromage/i, 'portion de fromage', 30],
+];
+
+/** Poids par défaut d'une pièce quand la précision ne dit rien. */
+export const PIECE_DEFAUT = {
+  legumes: 80, fruits: 120, feculents: 100, pain: 30, proteines: 55, laitiers: 125,
+  fromage: 30, gras: 10, sucre: 10, sale: 3, plats: 300,
+};
+
+export function poidsPiece(famille, libelle = '') {
+  const t = PIECES.find(([re]) => re.test(libelle || ''));
+  return t ? t[2] : (PIECE_DEFAUT[famille] ?? FAMILLE[famille]?.g ?? 50);
+}
+
+/** Raccourcis de la saisie rapide pour ce qui se compte. */
+export const PIECES_COURANTES = [
+  { famille: 'proteines', libelle: 'œuf', g: 55, nom: 'Œuf' },
+  { famille: 'fruits', libelle: 'fruit', g: 120, nom: 'Fruit' },
+  { famille: 'laitiers', libelle: 'yaourt', g: 125, nom: 'Yaourt' },
+  { famille: 'pain', libelle: 'tranche de pain', g: 30, nom: 'Tranche de pain' },
+  { famille: 'proteines', libelle: 'tranche de jambon', g: 45, nom: 'Tranche de jambon' },
+  { famille: 'sucre', libelle: 'biscuit', g: 10, nom: 'Biscuit' },
+  { famille: 'sucre', libelle: 'carré de chocolat', g: 5, nom: 'Carré de chocolat' },
+];
+
+export const MESURES = [
+  { id: 'main', nom: 'À la main' },
+  { id: 'piece', nom: 'Pièces' },
+  { id: 'g', nom: 'Grammes' },
+];
