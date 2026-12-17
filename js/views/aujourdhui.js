@@ -2,7 +2,7 @@
 
 import * as store from '../store.js';
 import { profilActif, donnees, paramsActifs, saisiesDuJour, dernierePesee } from '../etat.js';
-import { scoresJour, evolution, indicateursProfil, itemLibelle, itemFamille, zoneBalance, tendancePoids } from '../scoring.js';
+import { scoresJour, evolution, indicateursProfil, itemLibelle, itemFamille, zoneBalance, tendancePoids, energieJour, jaugeEnergieVisible } from '../scoring.js';
 import { motDuCoach, bilanAssiette, suggestions, couleurFamille } from '../coach.js';
 import { anneau, assiette } from '../charts.js';
 import { FAMILLES, MOMENT, ACTIVITE } from '../data/referentiels.js';
@@ -44,6 +44,7 @@ export function rendre(el, app) {
     ${rappelPesee ? `<div class="bandeau"><div class="contenu"><b>Pesée de la semaine</b><span class="petit">${dp ? `Dernière pesée il y a ${daysBetween(dp.date, today())} jours.` : 'Aucune pesée enregistrée.'} Une mesure par semaine suffit pour suivre la tendance.</span></div><button class="btn btn-petit btn-primaire" type="button" data-pesee>Noter mon poids</button></div>` : ''}
     <div class="grille-2">
       <div class="pile">
+        ${jaugeEnergieVisible(p) ? blocEnergie(p, idx, date, estAuj) : ''}
         <div class="carte">
           <div class="score-tete">
             ${anneau(j.global, { libelle: 'Score du jour' })}
@@ -136,5 +137,48 @@ function blocBalance(p, idx, j, date) {
       <p class="petit discret">Calculé sur ${bi.jours} journée${bi.jours > 1 ? 's' : ''} complète${bi.jours > 1 ? 's' : ''} : les estimations « à la main » donnent une tendance, pas une mesure exacte.</p>`
       : `<p class="discret petit">La balance apparaît après ${paramsActifs().balance.jours_min} journées complètes (les trois repas principaux saisis, ou deux repas principaux et un en-cas)${!p.taille_cm || !p.annee_naissance ? ', et nécessite ta taille et ton année de naissance dans ton profil' : ''}.</p>`}
     ${tp.pente != null ? `<p class="petit">Poids sur 30 jours : <b class="num">${tp.pente > 0 ? '+' : ''}${fmtNum(tp.pente, 2)} kg</b> par semaine en moyenne.</p>` : ''}
+  </div>`;
+}
+
+const CAT_ENERGIE = [
+  { id: 'base', nom: 'Aliments à privilégier', couleur: 'var(--f-legumes)' },
+  { id: 'gras', nom: 'Matières grasses ajoutées', couleur: 'var(--f-gras)' },
+  { id: 'moderer', nom: 'Sucré, salé, tout prêt', couleur: 'var(--f-sucre)' },
+  { id: 'boissons', nom: 'Boissons sucrées, alcool', couleur: 'var(--f-plats)' },
+];
+
+function blocEnergie(p, idx, date, estAuj) {
+  const e = energieJour(idx, date, paramsActifs());
+  if (!e) {
+    return `<div class="carte"><div class="carte-titre"><h2>Énergie du jour</h2></div>
+      <p class="petit discret">Pour estimer ce que tu dépenses dans la journée, l’appli a besoin de ta taille, de ton année de naissance et d’un poids noté.</p>
+      <div class="rangee"><a class="btn btn-petit" href="#profils">Compléter mon profil</a>${p.type === 'adulte_poids' ? '<button class="btn btn-petit" type="button" data-pesee>Noter mon poids</button>' : ''}</div></div>`;
+  }
+  const { apports, maintien, cat, zone } = e;
+  const echelle = Math.max(maintien * 1.3, apports * 1.05);
+  const pc = v => (v / echelle * 100).toFixed(2);
+  const r = v => Math.round(v / 10) * 10;
+  const ecart = apports - maintien;
+  const moderer = cat.moderer + cat.boissons;
+  let message;
+  if (!e.nbSaisies) message = `Rien de saisi pour l’instant. Le repère de maintien est estimé à ≈ ${fmtNum(r(maintien))} kcal pour la journée.`;
+  else if (e.complet && apports < maintien * 0.6) message = 'Tes apports semblent bas pour une journée complète. Manger à sa faim aide à éviter les fringales : un vrai repas complet est un bon choix.';
+  else if (Math.abs(ecart) <= maintien * 0.05) message = 'Tu es au niveau du maintien : de quoi stabiliser ton poids.';
+  else if (ecart < 0) message = `Marge estimée avant le repère de maintien : ≈ ${fmtNum(r(-ecart))} kcal${estAuj ? ' pour la suite de la journée' : ''}.`;
+  else message = `Au-dessus du repère de maintien d’environ ${fmtNum(r(ecart))} kcal. Une journée isolée pèse peu : c’est la moyenne sur plusieurs jours qui fait évoluer le poids.`;
+  return `<div class="carte energie">
+    <div class="carte-titre"><h2>Énergie du jour</h2><span class="petit discret">estimation</span></div>
+    <p><b class="energie-valeur num">${fmtNum(r(apports))}</b> kcal <span class="discret">sur un repère de maintien ≈ ${fmtNum(r(maintien))} kcal</span></p>
+    <div class="energie-jauge" role="img" aria-label="${fmtNum(r(apports))} kilocalories consommées pour un repère de maintien d’environ ${fmtNum(r(maintien))}">
+      ${zone ? `<span class="energie-zone" style="left:${pc(zone[0])}%;width:${(zone[1] - zone[0]) / echelle * 100}%" title="Zone visée pour ton objectif"></span>` : ''}
+      <span class="energie-segments">${CAT_ENERGIE.filter(c => cat[c.id] > 0.5).map(c => `<span style="width:${pc(cat[c.id])}%;background:${c.couleur}" title="${esc(c.nom)} : ${fmtNum(r(cat[c.id]))} kcal"></span>`).join('')}</span>
+      <span class="energie-repere" style="left:${pc(maintien)}%"></span>
+    </div>
+    <div class="energie-graduations"><span>0</span><span style="left:${pc(maintien)}%">maintien</span></div>
+    ${e.nbSaisies ? `<div class="legende energie-legende">${CAT_ENERGIE.filter(c => cat[c.id] > 0.5).map(c => `<div><i style="background:${c.couleur}"></i><span>${esc(c.nom)}</span><span class="num discret">${fmtNum(r(cat[c.id]))} kcal</span></div>`).join('')}</div>` : ''}
+    <p class="petit">${esc(message)}</p>
+    ${zone ? `<p class="petit discret">Zone visée pour ton objectif : ≈ ${fmtNum(r(zone[0]))} à ${fmtNum(r(zone[1]))} kcal (bande claire).</p>` : ''}
+    ${e.nbSaisies && apports > 0 && moderer / apports > 0.3 ? `<p class="petit discret">${Math.round(moderer / apports * 100)} % de tes calories du jour viennent de produits à modérer : elles comptent autant pour le poids, mais rassasient moins.</p>` : ''}
+    <p class="petit discret">${e.source === 'estimation' ? 'Dépense estimée d’après ton activité habituelle ; ajoute une activité pour l’affiner.' : 'Dépense estimée avec les activités saisies.'}</p>
   </div>`;
 }

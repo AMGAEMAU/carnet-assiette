@@ -12,7 +12,7 @@
 --    et les profils adultes restent privés sauf partage explicite.
 -- =====================================================================
 
-create extension if not exists pgcrypto;
+-- gen_random_uuid() est intégrée à Postgres : aucune extension n'est nécessaire.
 
 -- ---------- Foyers et membres ----------
 create table if not exists public.foyers (
@@ -126,7 +126,7 @@ begin
     return f;
   end if;
   insert into public.foyers (id, nom, code_invitation, created_at, updated_at)
-  values (p_id, coalesce(nullif(trim(p_nom), ''), 'Notre foyer'), upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 8)), now(), now())
+  values (p_id, coalesce(nullif(trim(p_nom), ''), 'Notre foyer'), upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), now(), now())
   returning * into f;
   insert into public.membres (user_id, foyer_id) values (auth.uid(), p_id);
   return f;
@@ -229,3 +229,10 @@ create policy photos_ajout on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and public.est_membre(((storage.foldername(name))[1])::uuid));
 create policy photos_maj on storage.objects for update to authenticated
   using (bucket_id = 'photos' and public.est_membre(((storage.foldername(name))[1])::uuid));
+
+-- ---------- Accès de la Data API ----------
+-- Les projets récents n'exposent plus automatiquement les nouvelles tables : on accorde
+-- explicitement l'accès aux comptes connectés. Les règles RLS ci-dessus restent la protection.
+grant usage on schema public to authenticated;
+grant select, insert, update on all tables in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;

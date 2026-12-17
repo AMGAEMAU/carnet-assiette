@@ -146,13 +146,18 @@ export async function getPhoto(id) {
 }
 export async function supprimerPhoto(id) { await effacer('photos', [id]); }
 
-/** Remise à zéro complète de l'appareil. */
-export async function toutEffacer() {
+/** Réglages propres à l'appareil, conservés quand on remplace ses données par celles du foyer. */
+export const REGLAGES_APPAREIL = ['serveur', 'theme'];
+
+/** Remise à zéro de l'appareil ; `garder` liste les réglages locaux à conserver. */
+export async function toutEffacer({ garder = [] } = {}) {
+  const gardes = garder.map(k => cache.get('meta')?.get(k)).filter(Boolean);
   for (const t of [...TABLES, ...LOCAL]) {
     if (memoire) memoire.get(t).clear();
     else { const tx = db.transaction(t, 'readwrite'); tx.objectStore(t).clear(); await new Promise(ok => { tx.oncomplete = ok; }); }
     cache.get(t)?.clear();
   }
+  if (gardes.length) { gardes.forEach(r => cache.get('meta').set(r.cle, r)); await ecrire('meta', gardes); }
   emit('*');
 }
 

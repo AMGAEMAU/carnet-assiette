@@ -59,7 +59,7 @@ export function verifier(obj) {
 export async function importer(obj, { mode = 'fusion' } = {}) {
   const err = verifier(obj); if (err.length) throw new Error(err.join(' '));
   const avant = Object.fromEntries(store.TABLES.map(t => [t, store.count(t)]));
-  if (mode === 'remplacer') await store.toutEffacer();
+  if (mode === 'remplacer') await store.toutEffacer({ garder: store.REGLAGES_APPAREIL });
   const cible = mode === 'fusion' ? foyer() : null;
   for (const t of store.TABLES) {
     let rows = obj.tables[t] || [];

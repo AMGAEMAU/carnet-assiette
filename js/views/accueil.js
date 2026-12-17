@@ -16,6 +16,11 @@ export function rendre(el, app) {
     <div class="repere-mains" aria-label="Repères de portions">
       ${['poing', 'paume', 'pouce', 'poignée'].map(k => `<div><b>${esc(k[0].toUpperCase() + k.slice(1))}</b>${esc(MAINS[k].split(': ')[1])}</div>`).join('')}
     </div>
+    <div class="bandeau">
+      <div class="contenu"><b>Tu as déjà un compte sur un autre appareil ?</b>
+        <span class="petit">Ne crée pas de nouveau profil : connecte-toi pour retrouver tes profils et ton historique. Garde sous la main l’adresse et la clé publique du projet Supabase.</span></div>
+      <a class="btn btn-primaire btn-petit" href="#reglages">Me connecter</a>
+    </div>
     <div class="choix">
       <form class="carte" id="acc-form">
         <h2>Créer mon profil</h2>
@@ -27,11 +32,6 @@ export function rendre(el, app) {
           <h2>Découvrir avec un exemple</h2>
           <p class="discret petit">Deux profils fictifs (un adulte, un enfant) et un mois de repas. Ces données restent sur cet appareil et se suppriment en un geste depuis les réglages.</p>
           <button class="btn" type="button" id="acc-exemple">Charger l’exemple</button>
-        </div>
-        <div class="carte">
-          <h2>J’ai déjà mes données</h2>
-          <p class="discret petit">Restaure une sauvegarde ou connecte cet appareil au compte de ton foyer.</p>
-          <a class="btn" href="#reglages">Ouvrir les réglages</a>
         </div>
       </div>
     </div>

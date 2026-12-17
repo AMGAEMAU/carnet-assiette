@@ -45,6 +45,23 @@ export async function rapprocher() {
   return { cas: 'different', local, distant };
 }
 
+/** Vrai si l'appareil ne contient aucune donnée réelle (données d'exemple mises à part). */
+export function appareilVide() {
+  return !store.all('profils').some(p => !p.exemple) && !store.all('saisies').some(s => !s.exemple);
+}
+
+/**
+ * Après connexion : relie l'appareil sans rien demander quand le choix est évident
+ * (même foyer, ou nouvel appareil vide qui récupère les données du foyer).
+ * Sinon renvoie le rapprochement, pour laisser choisir.
+ */
+export async function connecterAuFoyer(distantConnu = null) {
+  const r = distantConnu ? { cas: foyer()?.id === distantConnu.id ? 'identique' : 'different', local: foyer(), distant: distantConnu } : await rapprocher();
+  if (r.cas === 'identique') { await lier('identique', r.distant); return { fait: true }; }
+  if (r.cas === 'different' && appareilVide()) { await lier('remplacer', r.distant); return { fait: true, recupere: true }; }
+  return r;
+}
+
 /** Rattache l'appareil au foyer du serveur. choix : 'creer' | 'fusionner' | 'remplacer' */
 export async function lier(choix, distant) {
   // Les données d'exemple ne quittent jamais l'appareil.
@@ -61,7 +78,7 @@ export async function lier(choix, distant) {
     }
     await store.put('foyers', { ...distant, _dirty: 0 }, { aEnvoyer: false });
   } else if (choix === 'remplacer') {
-    await store.toutEffacer();
+    await store.toutEffacer({ garder: store.REGLAGES_APPAREIL });
     await store.put('foyers', { ...distant, _dirty: 0 }, { aEnvoyer: false });
   }
   if (choix !== 'creer') for (const t of store.TABLES) await store.setMeta('curseur_' + t, null);

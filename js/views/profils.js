@@ -23,6 +23,7 @@ export function formulaireProfil(p = {}) {
     <label class="champ"><span>Taille (cm)</span><input type="number" name="taille_cm" id="pf-taille" min="80" max="230" value="${esc(p.taille_cm || '')}" inputmode="numeric"></label>
     <label class="champ" data-poids ${type !== 'adulte_poids' || p.id ? 'hidden' : ''}><span>Poids actuel (kg)</span><input type="number" name="poids" id="pf-poids" min="20" max="350" step="0.1" inputmode="decimal"></label>
     <label class="champ"><span>Activité habituelle</span><select name="activite_habituelle" id="pf-activite">${NIVEAUX_ACTIVITE.map(n => `<option value="${n.id}" ${n.id === (p.activite_habituelle || 'moderee') ? 'selected' : ''}>${esc(n.nom)}</option>`).join('')}</select></label>
+    <label class="case" style="grid-column:1/-1"><input type="checkbox" name="jauge_energie" id="pf-jauge" ${(p.jauge_energie ?? type === 'adulte_poids') ? 'checked' : ''}> Afficher la jauge d’énergie du jour (calories consommées face au repère de maintien)</label>
   </div>
   <label class="champ"><span>Contraintes et préférences (séparées par des virgules)</span><input type="text" name="contraintes" id="pf-contraintes" value="${esc((p.contraintes || []).join(', '))}" placeholder="végétarien, allergie aux arachides, pas de poisson…"></label>
   <div class="champ"><span>Couleur</span><div class="puces" role="radiogroup" aria-label="Couleur du profil">${COULEURS_PROFIL.map(c => `<label class="case" style="gap:4px"><input type="radio" name="couleur" value="${c}" ${c === (p.couleur || COULEURS_PROFIL[profils().length % COULEURS_PROFIL.length]) ? 'checked' : ''}><span style="width:20px;height:20px;border-radius:50%;background:${c};display:block"></span></label>`).join('')}</div></div>
@@ -55,6 +56,7 @@ export async function lireEtEnregistrer(form, existant = null) {
     contraintes: (v.contraintes || '').split(',').map(s => s.trim()).filter(Boolean),
     couleur: v.couleur || existant?.couleur,
     partage: v.type === 'enfant' ? true : !!v.partage,
+    jauge_energie: v.type === 'enfant' ? false : !!v.jauge_energie,
   };
   const p = existant ? await store.put('profils', rec) : await enregistrerProfil(rec);
   const poids = Number(String(v.poids || '').replace(',', '.'));

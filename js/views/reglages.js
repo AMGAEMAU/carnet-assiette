@@ -3,7 +3,7 @@
 import * as store from '../store.js';
 import { foyer, paramsActifs, versionsAlgo, VERSION_APPLI, marqueExport } from '../etat.js';
 import { serveur, configuration, configurer, oublier } from '../server/adapter.js';
-import { etat as etatSync, synchroniser, rapprocher, lier, delier } from '../sync.js';
+import { etat as etatSync, synchroniser, rapprocher, lier, delier, connecterAuFoyer } from '../sync.js';
 import { exporterJSON, exporterCSV, importer, verifier, compter } from '../export.js';
 import { chargerExemples, supprimerExemples, exemplesPresents } from '../data/exemple.js';
 import { barres } from '../charts.js';
@@ -134,12 +134,22 @@ export function rendre(el, app) {
     try {
       if (action === 'inscription') { const r = await serveur.inscription(v.email.trim(), v.mdp); if (r.confirmationRequise) { toast('Compte créé : confirme ton adresse depuis l’e-mail reçu, puis connecte-toi', { duree: 7000 }); return; } }
       else await serveur.connexion(v.email.trim(), v.mdp);
-      rapprochement = await rapprocher();
-      if (rapprochement.cas === 'identique') { await lier('identique'); rapprochement = null; }
+      if (await relier()) return;
     } catch (err) { toast(err.message.includes('Invalid login') ? 'E-mail ou mot de passe incorrect' : 'Échec : ' + err.message); }
     app.rerendre();
   });
-  $('#r-rapprocher')?.addEventListener('click', async () => { try { rapprochement = await rapprocher(); if (rapprochement.cas === 'identique') { await lier('identique'); rapprochement = null; } } catch (e) { toast(e.message); } app.rerendre(); });
+  /** Relie l'appareil au foyer ; vrai si l'on a changé d'écran. */
+  async function relier(distant = null) {
+    const r = await connecterAuFoyer(distant);
+    if (!r.fait) { rapprochement = r; return false; }
+    rapprochement = null;
+    if (r.recupere) {
+      toast('Données du foyer récupérées sur cet appareil');
+      if (store.all('profils').length) { app.naviguer('aujourdhui'); return true; }
+    }
+    return false;
+  }
+  $('#r-rapprocher')?.addEventListener('click', async () => { try { if (await relier()) return; } catch (e) { toast(e.message); } app.rerendre(); });
   el.querySelectorAll('[data-lier]').forEach(b => b.addEventListener('click', async () => {
     const choix = b.dataset.lier;
     if (choix === 'remplacer' && !await confirmer({ titre: 'Remplacer les données de cet appareil ?', texte: 'Les données locales seront effacées puis remplacées par celles du foyer sur le serveur.', bouton: 'Remplacer' })) return;
@@ -151,7 +161,7 @@ export function rendre(el, app) {
   $('#r-deco')?.addEventListener('click', async () => { await serveur.deconnexion(); await delier(); rapprochement = null; app.rerendre(); });
   $('#r-rejoindre')?.addEventListener('submit', async e => {
     e.preventDefault(); const code = new FormData(e.target).get('code');
-    try { const distant = await serveur.rejoindreFoyer(code); rapprochement = { cas: 'different', local: foyer(), distant }; toast(`Tu as rejoint le foyer « ${distant.nom} »`); }
+    try { const distant = await serveur.rejoindreFoyer(code); toast(`Tu as rejoint le foyer « ${distant.nom} »`); if (await relier(distant)) return; }
     catch (err) { toast('Code invalide ou expiré'); }
     app.rerendre();
   });

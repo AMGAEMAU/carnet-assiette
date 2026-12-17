@@ -104,6 +104,33 @@ export function itemLibelle(it) {
   return '';
 }
 
+/**
+ * Catégorie d'énergie d'un élément, pour la jauge du jour.
+ * base : aliments à privilégier ; gras : matières grasses ajoutées ;
+ * moderer : produits sucrés, salés, plats tout prêts, produits notés D ou E ; boissons : sucrées et alcool.
+ */
+export function categorieEnergie(it) {
+  if (it.type === 'boisson') return ['sucree', 'alcool'].includes(BOISSON[it.boisson]?.categorie) ? 'boissons' : 'base';
+  if (it.type === 'aliment' && ['d', 'e'].includes(it.aliment?.nutriscore)) return 'moderer';
+  const g = FAMILLE[itemFamille(it)]?.groupe;
+  return g === 'moderer' ? 'moderer' : g === 'gras' ? 'gras' : 'base';
+}
+
+/** La jauge d'énergie s'affiche pour les adultes avec objectif de poids, ou sur demande ; jamais pour un enfant. */
+export function jaugeEnergieVisible(p) { return p.type !== 'enfant' && (p.jauge_energie ?? p.type === 'adulte_poids'); }
+
+/** Énergie du jour face au repère de maintien (dépense estimée de la journée). */
+export function energieJour(idx, date, P = PARAMS_DEFAUT) {
+  const s = statsJour(idx, date, P);
+  if (!s.depense) return null;
+  const maintien = s.depense.total;
+  const z = P.balance.zone_ideale[idx.profil.objectif];
+  return {
+    apports: s.kcal, cat: s.kcalCat, maintien, source: s.depense.source, complet: s.complet, nbSaisies: s.nbSaisies,
+    zone: idx.profil.objectif && idx.profil.objectif !== 'maintenir' && z ? [maintien * (1 + z[0] / 100), maintien * (1 + z[1] / 100)] : null,
+  };
+}
+
 // ---------- Poids et dépense ----------
 export function poidsAu(idx, date) {
   const avant = idx.pesees.filter(p => p.date <= date);
@@ -138,7 +165,7 @@ export function statsJour(idx, date, P) {
   const s = {
     date, nbSaisies: saisies.length, moments: {}, portions: {}, groupes: { fl: 0, feculents: 0, proteines: 0, laitiers: 0, gras: 0, moderer: 0 },
     aliments: new Set(), familles: new Set(), boissons: { eau: 0, sucree: 0, alcool: 0, edulcoree: 0, verres_alcool: 0 },
-    kcal: 0, qualites: [], principauxAvecProteines: 0, principaux: 0, encas: 0, contextes: [],
+    kcal: 0, kcalCat: { base: 0, gras: 0, moderer: 0, boissons: 0 }, qualites: [], principauxAvecProteines: 0, principaux: 0, encas: 0, contextes: [],
   };
   for (const sa of saisies) {
     const m = sa.moment || 'encas';
@@ -146,7 +173,8 @@ export function statsJour(idx, date, P) {
     if (m === 'encas') s.encas++;
     let proteines = false;
     for (const it of sa.items || []) {
-      s.kcal += itemKcal(it) * (it.type === 'famille' ? (P.balance.majoration_saisie_rapide || 1) : 1);
+      const k = itemKcal(it) * (it.type === 'famille' ? (P.balance.majoration_saisie_rapide || 1) : 1);
+      s.kcal += k; s.kcalCat[categorieEnergie(it)] += k;
       if (it.type === 'boisson') {
         const b = BOISSON[it.boisson]; const ml = itemMl(it);
         if (b?.categorie === 'eau') s.boissons.eau += ml;
