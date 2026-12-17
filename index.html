@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carnet d'Assiette</title>
+<meta name="description" content="Suivi alimentaire familial : saisie rapide, tableau de bord, bilans et requêtes IA.">
+<meta name="theme-color" content="#2F7D5B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="entete">
+    <a class="marque" href="#aujourdhui" aria-label="Carnet d'Assiette, accueil" style="text-decoration:none;color:inherit">
+      <svg width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="var(--accent)"/><circle cx="256" cy="256" r="176" fill="var(--plate)"/><path d="M256 136a120 120 0 0 1 120 120H256Z" fill="var(--f-legumes)"/><path d="M376 256a120 120 0 0 1-120 120V256Z" fill="var(--f-feculents)"/><path d="M256 376a120 120 0 0 1-104-60L256 256Z" fill="var(--f-proteines)"/><path d="M152 316a120 120 0 0 1 104-180V256Z" fill="var(--f-fruits)"/><circle cx="256" cy="256" r="58" fill="var(--plate)"/></svg>
+      <span>Carnet d'Assiette</span>
+    </a>
+    <div class="profils-choix" id="profils-choix" role="group" aria-label="Profil affiché"></div>
+    <button class="etat-synchro" id="etat-synchro" type="button" data-statut="local" title="État de la synchronisation"><span class="point"></span><span class="texte">Local</span></button>
+  </header>
+
+  <nav class="nav" id="nav" aria-label="Navigation principale">
+    <a href="#aujourdhui" data-vue="aujourdhui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg><span>Aujourd'hui</span></a>
+    <a href="#tendances" data-vue="tendances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg><span>Tendances</span></a>
+    <a href="#ajouter" data-vue="ajouter" class="ajouter"><span class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Ajouter</span></a>
+    <a href="#bilans" data-vue="bilans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Bilans</span></a>
+    <a href="#plus" data-vue="plus" class="nav-mobile-seul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg><span>Plus</span></a>
+    <a href="#ia" data-vue="ia" class="nav-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg><span>Atelier IA</span></a>
+    <a href="#profils" data-vue="profils" class="nav-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 13.5c2.4 0 4.2 1.3 5 3.5"/></svg><span>Profils</span></a>
+    <a href="#reglages" data-vue="reglages" class="nav-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></a>
+  </nav>
+
+  <main id="vue" tabindex="-1" aria-live="polite"></main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

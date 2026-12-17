@@ -1,0 +1,33 @@
+# Carnet d'Assiette — sauvegarde nocturne depuis Home Assistant
+#
+# 1. Copie outils/sauvegarde.py dans /config/carnet-assiette/sauvegarde.py
+# 2. Crée /config/carnet-assiette/sauvegarde.ini (modèle dans sauvegarde.py)
+# 3. Ajoute ce qui suit à configuration.yaml (ou dans un fichier « packages »), puis redémarre.
+#
+# La sauvegarde quotidienne interroge Supabase : elle suffit aussi à éviter la mise en pause
+# du projet gratuit (pause après 7 jours sans aucune requête), même pendant les vacances.
+# Si les sauvegardes de Home Assistant partent déjà vers OneDrive, le dossier
+# /config/carnet-assiette-sauvegardes y est inclus automatiquement.
+
+shell_command:
+  sauvegarde_carnet_assiette: >-
+    python3 /config/carnet-assiette/sauvegarde.py --config /config/carnet-assiette/sauvegarde.ini
+
+automation:
+  - id: carnet_assiette_sauvegarde_nocturne
+    alias: "Carnet d'Assiette : sauvegarde nocturne"
+    triggers:
+      - trigger: time
+        at: "03:17:00"
+    actions:
+      - action: shell_command.sauvegarde_carnet_assiette
+        response_variable: resultat
+      - if:
+          - condition: template
+            value_template: "{{ resultat.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: "Carnet d'Assiette"
+              message: "La sauvegarde nocturne a échoué : {{ resultat.stderr }}"
+    mode: single
