@@ -7,9 +7,12 @@ import { anneau, barres, courbes } from '../charts.js';
 import { FAMILLES, FAMILLE, CONTEXTE } from '../data/referentiels.js';
 import { esc, today, addDays, fmtNum, fmtDate, rangeDays, copier, parseDate, dateStr } from '../util.js';
 import { delta, vide } from './commun.js';
+import { carteNutriments, texteNutriments } from './nutriments.js';
 
 let type = 'semaine';
 let dateRef = null;
+
+function nutrimentsAffichables(b) { return b.nutriments && (b.type !== 'jour' || b.nutriments.nbSaisies); }
 
 export function texteBilan(b) {
   const L = [b.titre, `Profil : ${b.profil.nom}`, `Jours renseignés : ${b.joursSaisis} sur ${b.joursPeriode}`, `Score global : ${fmtNum(b.global)} (période précédente : ${fmtNum(b.globalAvant)})`];
@@ -18,6 +21,7 @@ export function texteBilan(b) {
   if (b.pointAttention) L.push(`Point d’attention : ${b.pointAttention.nom.toLowerCase()}`);
   if (b.energie?.ecart_lisse != null) L.push(`Balance lissée : ${zoneBalance(b.energie.ecart_lisse)?.nom.toLowerCase()} (${Math.round(b.energie.ecart_lisse)} %)`);
   if (b.poids?.pente != null) L.push(`Poids : ${b.poids.pente > 0 ? '+' : ''}${fmtNum(b.poids.pente, 2)} kg par semaine`);
+  if (nutrimentsAffichables(b)) L.push(...texteNutriments(b.nutriments, b.type !== 'jour'));
   return L.join('\n');
 }
 
@@ -49,7 +53,11 @@ export function rendre(el, app) {
       </div>
     </div>
 
-    <details class="repli carte" ${type === 'jour' ? 'open' : ''}><summary>Rapport détaillé</summary><div>
+    ${nutrimentsAffichables(b) ? carteNutriments(b.nutriments, {
+      titre: type === 'jour' ? 'Nutriments du jour' : `Nutriments, moyenne ${type === 'semaine' ? 'de la semaine' : 'du mois'}`,
+      periode: type !== 'jour', enCours: type === 'jour' && b.fin === today() && !b.nutriments.complet }) : ''}
+
+    <details class="repli carte" ${type === 'jour' && !nutrimentsAffichables(b) ? 'open' : ''}><summary>Rapport détaillé</summary><div>
       ${type !== 'jour' ? `<div style="display:grid;gap:8px"><h3>Score jour par jour</h3>${courbes([{ nom: 'Score global', couleur: 'var(--ink)', points: b.jours.map(j => ({ x: j.date, y: j.global })), aire: true, points_visibles: type === 'semaine' }], { jours: rangeDays(b.finEffective, b.jours.length), hauteur: 160 })}
         <p class="petit discret">${b.meilleur ? `Meilleure journée : ${esc(fmtDate(b.meilleur.date))} (${b.meilleur.global}).` : ''} ${b.aRevoir ? `Journée la plus basse : ${esc(fmtDate(b.aRevoir.date))} (${b.aRevoir.global}).` : ''}</p></div>` : ''}
       <div style="display:grid;gap:8px"><h3>Portions moyennes par jour</h3>${barres(FAMILLES.filter(f => b.portions[f.id]).map(f => ({ nom: f.nom, valeur: b.portions[f.id], max: maxP, couleur: `var(--f-${f.couleur})`, texte: fmtNum(b.portions[f.id], 1) })))}</div>

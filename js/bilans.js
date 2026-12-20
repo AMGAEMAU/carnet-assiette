@@ -1,6 +1,6 @@
 // Bilans journalier, hebdomadaire et mensuel, calculés à la demande.
 
-import { resumePeriode, portionsMoyennes, tendancePoids, statsJour, INDICATEURS } from './scoring.js';
+import { resumePeriode, portionsMoyennes, tendancePoids, statsJour, INDICATEURS, nutrimentsJour, nutrimentsPeriode } from './scoring.js';
 import { addDays, debutSemaine, debutMois, finMois, daysBetween, avg, sum, today, fmtDate, moisLabel } from './util.js';
 import { CONTEXTE } from './data/referentiels.js';
 
@@ -79,5 +79,7 @@ export function bilan(idx, type, dateRef, P) {
     aRevoir: classement.length > 1 ? classement[classement.length - 1] : null,
     jours: res.jours,
     statsJour: type === 'jour' ? statsJour(idx, dateRef, P) : null,
+    // repères ANSES pour l'adulte : pas de détail des nutriments pour un profil enfant
+    nutriments: profil.type === 'enfant' ? null : type === 'jour' ? nutrimentsJour(idx, dateRef, P) : nutrimentsPeriode(idx, debut, fin, P),
   };
 }

@@ -2,7 +2,7 @@
 // ne lisent ni la base ni le serveur. Elles fonctionnent donc à l'identique quel que soit l'hébergement.
 
 import { FAMILLE, BOISSON, CONTENANT, TAILLE, ACTIVITE, INTENSITE, NIVEAU_ACTIVITE, MOMENT, NUTRI_FAMILLE, NUTRI_BOISSON } from './data/referentiels.js';
-import { addDays, rangeDays, avg, sum, clamp, median, minutes, age } from './util.js';
+import { addDays, daysBetween, rangeDays, avg, sum, clamp, median, minutes, age } from './util.js';
 
 /** Paramètres de l'algorithme, version initiale. Toute version suivante a la même forme. */
 export const PARAMS_DEFAUT = {
@@ -393,33 +393,78 @@ export function portionsMoyennes(idx, fin, n, P = PARAMS_DEFAUT) {
   return out;
 }
 
-/**
- * Nutriments du jour face aux repères, cibles en grammes calculées pour une journée au niveau du maintien.
- * Renvoie null si la dépense n'est pas calculable (profil incomplet).
- */
-export function nutrimentsJour(idx, date, P = PARAMS_DEFAUT) {
-  const s = statsJour(idx, date, P);
+// Énergie de référence pour les repères : le maintien, ou le milieu de la zone visée si l'objectif est de perdre ou de prendre.
+function energieReference(idx, s, P) {
   if (!s.depense) return null;
-  // Énergie de référence : le maintien, ou le milieu de la zone visée si l'objectif est de perdre ou de prendre.
   const z = P.balance.zone_ideale?.[idx.profil.objectif];
   const zone = idx.profil.objectif && idx.profil.objectif !== 'maintenir' && z;
-  const E = s.depense.total * (zone ? 1 + (z[0] + z[1]) / 200 : 1);
-  const R = { ...PARAMS_DEFAUT.nutriments, ...(P.nutriments || {}) };
-  const lignes = NUTRIMENTS.map(n => {
+  return { E: s.depense.total * (zone ? 1 + (z[0] + z[1]) / 200 : 1), selonObjectif: !!zone };
+}
+
+function reperesNutriments(P) { return { ...PARAMS_DEFAUT.nutriments, ...(P.nutriments || {}) }; }
+
+/** Compare des quantités (g) aux repères calculés pour une énergie de référence E (kcal). */
+function evaluerNutriments(nutri, E, P) {
+  const R = reperesNutriments(P);
+  return NUTRIMENTS.map(n => {
     const r = R[n.id] || {}; let min = null, max = null;
     if (r.pct) { min = E * r.pct[0] / 100 / n.kcal_g; max = E * r.pct[1] / 100 / n.kcal_g; }
     if (r.pct_max) max = E * r.pct_max / 100 / n.kcal_g;
     if (r.max_g != null) max = r.max_g;
     if (r.min_g != null) min = r.min_g;
-    const v = s.nutri[n.id];
+    const v = nutri[n.id];
     const etat = min != null && v < min ? 'sous' : max != null && v > max ? 'dessus' : 'ok';
     return { ...n, valeur: v, min, max, etat };
   });
-  const kP = s.nutri.proteines * 4, kG = s.nutri.glucides * 4, kL = s.nutri.lipides * 9; const tot = kP + kG + kL;
+}
+
+function repartitionEnergie(nutri) {
+  const kP = nutri.proteines * 4, kG = nutri.glucides * 4, kL = nutri.lipides * 9; const tot = kP + kG + kL;
+  return tot ? { proteines: kP / tot * 100, glucides: kG / tot * 100, lipides: kL / tot * 100 } : null;
+}
+
+function reperesRepartition(P) { const R = reperesNutriments(P); return { proteines: R.proteines.pct, glucides: R.glucides.pct, lipides: R.lipides.pct }; }
+
+/**
+ * Nutriments du jour face aux repères, cibles en grammes calculées pour l'énergie de référence.
+ * Renvoie null si la dépense n'est pas calculable (profil incomplet).
+ */
+export function nutrimentsJour(idx, date, P = PARAMS_DEFAUT) {
+  const s = statsJour(idx, date, P);
+  const ref = energieReference(idx, s, P);
+  if (!ref) return null;
   return {
-    lignes, reference: E, selonObjectif: !!zone, complet: s.complet, nbSaisies: s.nbSaisies,
-    repartition: tot ? { proteines: kP / tot * 100, glucides: kG / tot * 100, lipides: kL / tot * 100 } : null,
-    reperes: { proteines: R.proteines.pct, glucides: R.glucides.pct, lipides: R.lipides.pct },
+    lignes: evaluerNutriments(s.nutri, ref.E, P), reference: ref.E, selonObjectif: ref.selonObjectif,
+    complet: s.complet, nbSaisies: s.nbSaisies,
+    repartition: repartitionEnergie(s.nutri), reperes: reperesRepartition(P),
     partExacte: s.kcal ? s.kcalExact / s.kcal * 100 : 0,
+  };
+}
+
+/**
+ * Moyenne des nutriments sur une période, sur les journées complètes (à défaut, sur les journées renseignées),
+ * avec, pour chaque nutriment, le nombre de journées dans le repère.
+ */
+export function nutrimentsPeriode(idx, debut, fin, P = PARAMS_DEFAUT) {
+  const n = daysBetween(debut, fin) + 1; const jours = [];
+  for (let i = 0; i < n; i++) {
+    const d = addDays(debut, i); const s = statsJour(idx, d, P);
+    if (!s.nbSaisies) continue;
+    const ref = energieReference(idx, s, P); if (!ref) continue;
+    jours.push({ date: d, s, ref, lignes: evaluerNutriments(s.nutri, ref.E, P) });
+  }
+  const complets = jours.filter(j => j.s.complet);
+  const retenus = complets.length ? complets : jours;
+  if (!retenus.length) return null;
+  const moy = {}; for (const k of Object.keys(retenus[0].s.nutri)) moy[k] = retenus.reduce((t, j) => t + j.s.nutri[k], 0) / retenus.length;
+  const E = retenus.reduce((t, j) => t + j.ref.E, 0) / retenus.length;
+  const kcal = retenus.reduce((t, j) => t + j.s.kcal, 0); const kcalExact = retenus.reduce((t, j) => t + j.s.kcalExact, 0);
+  const lignes = evaluerNutriments(moy, E, P).map((l, i) => ({
+    ...l, joursOk: retenus.filter(j => j.lignes[i].etat === 'ok').length,
+    parJour: retenus.map(j => ({ date: j.date, valeur: j.lignes[i].valeur, etat: j.lignes[i].etat })),
+  }));
+  return {
+    lignes, reference: E, selonObjectif: retenus[0].ref.selonObjectif, nbJours: retenus.length, joursComplets: complets.length,
+    repartition: repartitionEnergie(moy), reperes: reperesRepartition(P), partExacte: kcal ? kcalExact / kcal * 100 : 0,
   };
 }
