@@ -2,7 +2,7 @@
 
 import * as store from '../store.js';
 import { profilActif, donnees, paramsActifs, saisiesDuJour, dernierePesee } from '../etat.js';
-import { scoresJour, evolution, indicateursProfil, itemLibelle, itemFamille, zoneBalance, tendancePoids, energieJour, jaugeEnergieVisible } from '../scoring.js';
+import { scoresJour, evolution, indicateursProfil, itemLibelle, itemFamille, zoneBalance, tendancePoids, energieJour, jaugeEnergieVisible, nutrimentsJour } from '../scoring.js';
 import { motDuCoach, bilanAssiette, suggestions, couleurFamille } from '../coach.js';
 import { anneau, assiette } from '../charts.js';
 import { FAMILLES, MOMENT, ACTIVITE } from '../data/referentiels.js';
@@ -45,6 +45,7 @@ export function rendre(el, app) {
     <div class="grille-2">
       <div class="pile">
         ${jaugeEnergieVisible(p) ? blocEnergie(p, idx, date, estAuj) : ''}
+        ${jaugeEnergieVisible(p) ? blocNutriments(idx, date, estAuj) : ''}
         <div class="carte">
           <div class="score-tete">
             ${anneau(j.global, { libelle: 'Score du jour' })}
@@ -180,5 +181,43 @@ function blocEnergie(p, idx, date, estAuj) {
     ${zone ? `<p class="petit discret">Zone visée pour ton objectif : ≈ ${fmtNum(r(zone[0]))} à ${fmtNum(r(zone[1]))} kcal (bande claire).</p>` : ''}
     ${e.nbSaisies && apports > 0 && moderer / apports > 0.3 ? `<p class="petit discret">${Math.round(moderer / apports * 100)} % de tes calories du jour viennent de produits à modérer : elles comptent autant pour le poids, mais rassasient moins.</p>` : ''}
     <p class="petit discret">${e.source === 'estimation' ? 'Dépense estimée d’après ton activité habituelle ; ajoute une activité pour l’affiner.' : 'Dépense estimée avec les activités saisies.'}</p>
+  </div>`;
+}
+
+function blocNutriments(idx, date, estAuj) {
+  const n = nutrimentsJour(idx, date, paramsActifs());
+  if (!n || !n.nbSaisies) return '';
+  const f1Base = v => v >= 10 ? fmtNum(v) : fmtNum(v, 1);
+  const cible = (l, f1 = f1Base) => l.min != null && l.max != null ? `${f1(l.min)} à ${f1(l.max)} g`
+    : l.max != null ? `max. ${f1(l.max)} g` : l.min != null ? `min. ${f1(l.min)} g` : '';
+  const etiquette = l => {
+    if (l.etat === 'dessus') return '<span class="etiquette orange">au-dessus</span>';
+    if (l.etat === 'sous') return estAuj && !n.complet ? '<span class="etiquette">à compléter</span>' : '<span class="etiquette orange">en dessous</span>';
+    return '<span class="etiquette verte">dans le repère</span>';
+  };
+  const ligne = l => {
+    // près d'une borne, une décimale évite d'afficher « 31 g · max. 31 g » pour un léger dépassement
+    const pres = [l.min, l.max].some(b => b != null && Math.abs(l.valeur - b) < 1);
+    const f1 = v => pres ? fmtNum(v, 1) : f1Base(v);
+    const haut = Math.max((l.max ?? l.min * 1.4) * 1.25, l.valeur * 1.05, 1);
+    const pc = v => Math.min(100, v / haut * 100).toFixed(2);
+    const debut = l.min ?? 0; const fin = l.max ?? haut;
+    const couleur = l.etat === 'dessus' ? 'var(--warn)' : l.etat === 'ok' ? 'var(--good)' : 'var(--ink-2)';
+    return `<div class="nutri-ligne ${l.sous ? 'nutri-sous' : ''}">
+      <div class="nutri-tete"><span class="nutri-nom">${esc(l.nom)}</span><span class="num"><b>${f1(l.valeur)} g</b> <span class="discret petit">· ${cible(l, f1)}</span></span>${etiquette(l)}</div>
+      <div class="nutri-piste" role="img" aria-label="${esc(l.nom)} : ${f1(l.valeur)} grammes, repère ${cible(l, f1)}">
+        <span class="nutri-zone" style="left:${pc(debut)}%;width:${(pc(fin) - pc(debut)).toFixed(2)}%"></span>
+        <span class="nutri-barre" style="width:${pc(l.valeur)}%;background:${couleur}"></span>
+      </div></div>`;
+  };
+  const r = n.repartition; const rp = n.reperes;
+  const pourcent = (id, nom) => { const v = r[id]; const [a, b] = rp[id]; const ok = v >= a && v <= b;
+    return `<span class="nutri-part"><b class="num">${Math.round(v)} %</b> ${nom} <span class="discret">(${a}–${b} %)</span>${ok ? '' : ' <span class="nutri-alerte">•</span>'}</span>`; };
+  return `<div class="carte nutriments">
+    <div class="carte-titre"><h2>Nutriments du jour</h2><span class="petit discret">repères ANSES</span></div>
+    ${r ? `<div class="nutri-repartition"><span class="petit discret">Part de l’énergie</span>${pourcent('proteines', 'protéines')}${pourcent('glucides', 'glucides')}${pourcent('lipides', 'lipides')}</div>` : ''}
+    <div class="nutri-liste">${n.lignes.map(ligne).join('')}</div>
+    <p class="petit discret">La bande claire marque le repère, calculé pour une journée à ≈\u00a0${fmtNum(Math.round(n.reference / 10) * 10)} kcal (${n.selonObjectif ? 'le milieu de ta zone visée' : 'ton maintien'}) : il suit ton objectif.${estAuj && !n.complet ? ' Journée en cours : les minimums se complètent au fil des repas.' : ''}</p>
+    <p class="petit discret">${Math.round(n.partExacte)} % des calories viennent de produits aux valeurs exactes (scannés ou choisis dans la liste) ; le reste est estimé d’après la composition moyenne des familles d’aliments.</p>
   </div>`;
 }

@@ -189,3 +189,30 @@ export const MESURES = [
   { id: 'piece', nom: 'Pièces' },
   { id: 'g', nom: 'Grammes' },
 ];
+
+// ---------- Composition moyenne par famille (pour 100 g) ----------
+// Sert à estimer les nutriments des saisies rapides et à compléter une fiche produit incomplète.
+// Valeurs cohérentes avec l'énergie de chaque famille (4 kcal/g protéines et glucides, 9 kcal/g lipides, 2 kcal/g fibres).
+export const NUTRI_FAMILLE = {
+  legumes:   { proteines: 1.5, glucides: 4,   sucres: 2.5, lipides: 0.3, ags: 0.05, fibres: 2.5, sel: 0.1 },
+  fruits:    { proteines: 0.7, glucides: 12,  sucres: 10,  lipides: 0.3, ags: 0.05, fibres: 2.2, sel: 0 },
+  feculents: { proteines: 4.5, glucides: 27,  sucres: 0.8, lipides: 1,   ags: 0.2,  fibres: 2.5, sel: 0.3 },
+  pain:      { proteines: 9,   glucides: 52,  sucres: 4,   lipides: 2.5, ags: 0.5,  fibres: 4,   sel: 1.2 },
+  proteines: { proteines: 22,  glucides: 0.5, sucres: 0.3, lipides: 9,   ags: 3,    fibres: 0,   sel: 0.6 },
+  laitiers:  { proteines: 4.5, glucides: 6.5, sucres: 6,   lipides: 3,   ags: 2,    fibres: 0,   sel: 0.1 },
+  fromage:   { proteines: 24,  glucides: 1,   sucres: 0.5, lipides: 28,  ags: 18,   fibres: 0,   sel: 1.5 },
+  gras:      { proteines: 0.5, glucides: 0.5, sucres: 0.5, lipides: 83,  ags: 35,   fibres: 0,   sel: 0.3 },
+  sucre:     { proteines: 5.5, glucides: 60,  sucres: 38,  lipides: 21,  ags: 11,   fibres: 2,   sel: 0.4 },
+  sale:      { proteines: 7,   glucides: 50,  sucres: 3,   lipides: 32,  ags: 4,    fibres: 4,   sel: 1.6 },
+  plats:     { proteines: 9,   glucides: 22,  sucres: 3,   lipides: 8,   ags: 3.5,  fibres: 1.8, sel: 1.1 },
+};
+
+/** Composition des boissons, pour 100 ml (l'énergie de l'alcool n'est rattachée à aucun nutriment). */
+export const NUTRI_BOISSON = {
+  lait: { proteines: 3.3, glucides: 4.8, sucres: 4.8, lipides: 1.6, ags: 1, fibres: 0, sel: 0.1 },
+  jus: { proteines: 0.5, glucides: 10, sucres: 9, lipides: 0.1, ags: 0, fibres: 0.2, sel: 0 },
+  soda: { proteines: 0, glucides: 10.5, sucres: 10.5, lipides: 0, ags: 0, fibres: 0, sel: 0 },
+  biere: { proteines: 0.4, glucides: 3, sucres: 0.2, lipides: 0, ags: 0, fibres: 0, sel: 0 },
+  vin: { proteines: 0.1, glucides: 0.3, sucres: 0.3, lipides: 0, ags: 0, fibres: 0, sel: 0 },
+  alcool_fort: { proteines: 0, glucides: 0.5, sucres: 0.5, lipides: 0, ags: 0, fibres: 0, sel: 0 },
+};

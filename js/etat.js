@@ -6,7 +6,7 @@ import { ALIMENTS_GENERIQUES } from './data/aliments-generiques.js';
 import { COULEURS_PROFIL } from './data/referentiels.js';
 import { uuid, nowIso } from './util.js';
 
-export const VERSION_APPLI = '1.1.2';
+export const VERSION_APPLI = '1.2.0';
 
 export function foyer() { return store.all('foyers')[0] || null; }
 

@@ -1,7 +1,7 @@
 // Moteur de scores. Fonctions pures : elles reçoivent les données et les paramètres,
 // ne lisent ni la base ni le serveur. Elles fonctionnent donc à l'identique quel que soit l'hébergement.
 
-import { FAMILLE, BOISSON, CONTENANT, TAILLE, ACTIVITE, INTENSITE, NIVEAU_ACTIVITE, MOMENT } from './data/referentiels.js';
+import { FAMILLE, BOISSON, CONTENANT, TAILLE, ACTIVITE, INTENSITE, NIVEAU_ACTIVITE, MOMENT, NUTRI_FAMILLE, NUTRI_BOISSON } from './data/referentiels.js';
 import { addDays, rangeDays, avg, sum, clamp, median, minutes, age } from './util.js';
 
 /** Paramètres de l'algorithme, version initiale. Toute version suivante a la même forme. */
@@ -23,6 +23,16 @@ export const PARAMS_DEFAUT = {
     nutriscore: { a: 100, b: 80, c: 60, d: 40, e: 20 },
     nova: { 1: 100, 2: 85, 3: 60, 4: 30 },
     penalite_250ml_sucre: 8, penalite_verre_alcool: 8, bonus_eau: 5, eau_cible_ml: 1000,
+  },
+  // Repères ANSES pour l'adulte (2016) ; sel : repère OMS repris par le PNNS.
+  nutriments: {
+    proteines: { pct: [10, 20] },
+    glucides: { pct: [40, 55] },
+    lipides: { pct: [35, 40] },
+    sucres: { max_g: 100 },
+    ags: { pct_max: 12 },
+    fibres: { min_g: 30 },
+    sel: { max_g: 5 },
   },
   balance: {
     facteur_vie_courante: 1.3,
@@ -78,6 +88,32 @@ export function itemKcal(it) {
   if (it.type === 'boisson') return (BOISSON[it.boisson]?.kcal || 0) * itemMl(it) / 100;
   return 0;
 }
+export const NUTRIMENTS = [
+  { id: 'proteines', nom: 'Protéines', champ: 'proteines_100', kcal_g: 4 },
+  { id: 'glucides', nom: 'Glucides', champ: 'glucides_100', kcal_g: 4 },
+  { id: 'sucres', nom: 'dont sucres', champ: 'sucres_100', sous: true },
+  { id: 'lipides', nom: 'Lipides', champ: 'lipides_100', kcal_g: 9 },
+  { id: 'ags', nom: 'dont acides gras saturés', champ: 'ags_100', sous: true, kcal_g: 9 },
+  { id: 'fibres', nom: 'Fibres', champ: 'fibres_100' },
+  { id: 'sel', nom: 'Sel', champ: 'sel_100' },
+];
+
+/** Nutriments d'un élément, en grammes. exact = valeurs du produit lui-même, sinon moyenne de sa famille. */
+export function itemNutriments(it) {
+  const out = { exact: false };
+  if (it.type === 'boisson') {
+    const ref = NUTRI_BOISSON[it.boisson]; const ml = itemMl(it);
+    for (const n of NUTRIMENTS) out[n.id] = ref ? (ref[n.id] || 0) * ml / 100 : 0;
+    out.exact = true;
+    return out;
+  }
+  const fam = itemFamille(it); const ref = NUTRI_FAMILLE[fam] || {}; const g = itemGrammes(it);
+  const a = it.type === 'aliment' ? it.aliment || {} : {};
+  for (const n of NUTRIMENTS) out[n.id] = (a[n.champ] ?? ref[n.id] ?? 0) * g / 100;
+  out.exact = it.type === 'aliment' && a.proteines_100 != null && a.glucides_100 != null && a.lipides_100 != null;
+  return out;
+}
+
 export function itemFamille(it) { return it.type === 'aliment' ? it.aliment?.famille : it.type === 'famille' ? it.famille : null; }
 /** Nombre de portions de référence de la famille. */
 export function itemPortions(it) { const f = FAMILLE[itemFamille(it)]; return f ? itemGrammes(it) / f.g : 0; }
@@ -165,7 +201,8 @@ export function statsJour(idx, date, P) {
   const s = {
     date, nbSaisies: saisies.length, moments: {}, portions: {}, groupes: { fl: 0, feculents: 0, proteines: 0, laitiers: 0, gras: 0, moderer: 0 },
     aliments: new Set(), familles: new Set(), boissons: { eau: 0, sucree: 0, alcool: 0, edulcoree: 0, verres_alcool: 0 },
-    kcal: 0, kcalCat: { base: 0, gras: 0, moderer: 0, boissons: 0 }, qualites: [], principauxAvecProteines: 0, principaux: 0, encas: 0, contextes: [],
+    kcal: 0, kcalCat: { base: 0, gras: 0, moderer: 0, boissons: 0 }, kcalExact: 0,
+    nutri: { proteines: 0, glucides: 0, sucres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0 }, qualites: [], principauxAvecProteines: 0, principaux: 0, encas: 0, contextes: [],
   };
   for (const sa of saisies) {
     const m = sa.moment || 'encas';
@@ -173,8 +210,13 @@ export function statsJour(idx, date, P) {
     if (m === 'encas') s.encas++;
     let proteines = false;
     for (const it of sa.items || []) {
-      const k = itemKcal(it) * (it.type === 'famille' ? (P.balance.majoration_saisie_rapide || 1) : 1);
+      const kBrut = itemKcal(it);
+      const k = kBrut * (it.type === 'famille' ? (P.balance.majoration_saisie_rapide || 1) : 1);
       s.kcal += k; s.kcalCat[categorieEnergie(it)] += k;
+      const nu = itemNutriments(it);
+      for (const key of Object.keys(s.nutri)) s.nutri[key] += nu[key] || 0;
+      s.nutri.lipides += (k - kBrut) / 9; // la majoration des saisies rapides correspond aux matières grasses oubliées
+      if (nu.exact) s.kcalExact += k;
       if (it.type === 'boisson') {
         const b = BOISSON[it.boisson]; const ml = itemMl(it);
         if (b?.categorie === 'eau') s.boissons.eau += ml;
@@ -349,4 +391,35 @@ export function portionsMoyennes(idx, fin, n, P = PARAMS_DEFAUT) {
   for (const s of jours) for (const [f, v] of Object.entries(s.portions)) out[f] = (out[f] || 0) + v;
   for (const f of Object.keys(out)) out[f] /= jours.length;
   return out;
+}
+
+/**
+ * Nutriments du jour face aux repères, cibles en grammes calculées pour une journée au niveau du maintien.
+ * Renvoie null si la dépense n'est pas calculable (profil incomplet).
+ */
+export function nutrimentsJour(idx, date, P = PARAMS_DEFAUT) {
+  const s = statsJour(idx, date, P);
+  if (!s.depense) return null;
+  // Énergie de référence : le maintien, ou le milieu de la zone visée si l'objectif est de perdre ou de prendre.
+  const z = P.balance.zone_ideale?.[idx.profil.objectif];
+  const zone = idx.profil.objectif && idx.profil.objectif !== 'maintenir' && z;
+  const E = s.depense.total * (zone ? 1 + (z[0] + z[1]) / 200 : 1);
+  const R = { ...PARAMS_DEFAUT.nutriments, ...(P.nutriments || {}) };
+  const lignes = NUTRIMENTS.map(n => {
+    const r = R[n.id] || {}; let min = null, max = null;
+    if (r.pct) { min = E * r.pct[0] / 100 / n.kcal_g; max = E * r.pct[1] / 100 / n.kcal_g; }
+    if (r.pct_max) max = E * r.pct_max / 100 / n.kcal_g;
+    if (r.max_g != null) max = r.max_g;
+    if (r.min_g != null) min = r.min_g;
+    const v = s.nutri[n.id];
+    const etat = min != null && v < min ? 'sous' : max != null && v > max ? 'dessus' : 'ok';
+    return { ...n, valeur: v, min, max, etat };
+  });
+  const kP = s.nutri.proteines * 4, kG = s.nutri.glucides * 4, kL = s.nutri.lipides * 9; const tot = kP + kG + kL;
+  return {
+    lignes, reference: E, selonObjectif: !!zone, complet: s.complet, nbSaisies: s.nbSaisies,
+    repartition: tot ? { proteines: kP / tot * 100, glucides: kG / tot * 100, lipides: kL / tot * 100 } : null,
+    reperes: { proteines: R.proteines.pct, glucides: R.glucides.pct, lipides: R.lipides.pct },
+    partExacte: s.kcal ? s.kcalExact / s.kcal * 100 : 0,
+  };
 }

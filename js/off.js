@@ -93,6 +93,6 @@ export async function completerEnAttente() {
 
 /** Copie figée d'un aliment dans une saisie : la saisie reste lisible même si la fiche change. */
 export function instantane(a) {
-  const { id, nom, famille, kcal_100, proteines_100, glucides_100, sucres_100, lipides_100, fibres_100, sel_100, nutriscore, nova, code_barres, source } = a;
-  return { id, nom, famille, kcal_100, proteines_100, glucides_100, sucres_100, lipides_100, fibres_100, sel_100, nutriscore, nova, code_barres, source };
+  const { id, nom, famille, kcal_100, proteines_100, glucides_100, sucres_100, lipides_100, ags_100, fibres_100, sel_100, nutriscore, nova, code_barres, source } = a;
+  return { id, nom, famille, kcal_100, proteines_100, glucides_100, sucres_100, lipides_100, ags_100, fibres_100, sel_100, nutriscore, nova, code_barres, source };
 }

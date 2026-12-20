@@ -318,3 +318,15 @@ dialog .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap:
 .energie-graduations { position: relative; height: 16px; font-size: .74rem; color: var(--ink-2); }
 .energie-graduations span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .energie-graduations span:first-child { left: 0; transform: none; }
+.nutri-repartition { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: .88rem; }
+.nutri-repartition > .petit { width: 100%; }
+.nutri-alerte { color: var(--warn); font-weight: 700; }
+.nutri-liste { display: grid; gap: 10px; }
+.nutri-ligne { display: grid; gap: 4px; }
+.nutri-sous { padding-left: 14px; }
+.nutri-tete { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; font-size: .9rem; }
+.nutri-sous .nutri-nom { color: var(--ink-2); }
+.nutri-piste { position: relative; height: 8px; border-radius: 5px; background: var(--surface-2); }
+.nutri-zone { position: absolute; top: -3px; bottom: -3px; background: var(--band); border: 1px dashed var(--accent); border-radius: 5px; }
+.nutri-barre { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; opacity: .85; }
+@media (max-width: 480px) { .nutri-tete { grid-template-columns: 1fr auto; } .nutri-tete .etiquette { grid-column: 1 / -1; justify-self: start; } }
