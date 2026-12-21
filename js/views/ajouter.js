@@ -34,6 +34,13 @@ export function rendre(el, app) {
   if (!p) { el.innerHTML = vide('Aucun profil', 'Crée un profil pour saisir un repas.', '<a class="btn btn-primaire" href="#profils">Créer un profil</a>'); return; }
   const mod = app.intention?.modifier;
   if (mod) { const s = store.get('saisies', mod); if (s) B = charger(s); app.intention = null; }
+  const prise = app.intention?.photo ? app.intention : null;
+  if (prise) {
+    app.intention = null;
+    if (!B || B.profilId !== p.id || B.id) B = nouveau(p.id, app.ctx.date);
+    B.photoBlob = prise.photo; B.retirerPhoto = false;
+    if (prise.code) B.onglet = 'precis';
+  }
   if (!B || B.profilId !== p.id) B = nouveau(p.id, app.ctx.date);
 
   const dessiner = () => {
@@ -77,7 +84,7 @@ export function rendre(el, app) {
       <div class="barre-action">
         <button class="btn btn-discret" type="button" id="s-annuler">${B.id ? 'Abandonner' : 'Vider'}</button>
         <button class="btn btn-petit" type="button" id="s-defaire" ${B.historique?.length ? '' : 'disabled'} title="Annuler le dernier changement (Ctrl+Z)" aria-label="Annuler le dernier changement">↶ Annuler</button>
-        <button class="btn btn-primaire" type="button" id="s-enregistrer" ${B.items.length ? '' : 'disabled'}>Enregistrer${B.items.length ? ' · ' + B.items.length : ''}</button>
+        <button class="btn btn-primaire" type="button" id="s-enregistrer" ${B.items.length || photoSeule() ? '' : 'disabled'}>${B.items.length ? 'Enregistrer · ' + B.items.length : photoSeule() ? 'Garder la photo' : 'Enregistrer'}</button>
       </div>
     </section>`;
     brancher();
@@ -146,6 +153,9 @@ export function rendre(el, app) {
     return `<div class="panier-ligne"><div class="nom"><span><b>${esc(BOISSON[it.boisson]?.nom)}</b> <span class="petit discret">${esc(CONTENANT[it.contenant]?.nom.toLowerCase())}, ${CONTENANT[it.contenant]?.ml} ml</span></span></div>
       <div class="rangee" style="flex-wrap:nowrap"><div class="stepper"><button type="button" data-nb="${i}" data-d="-1" aria-label="Moins">−</button><span>${it.nb || 1}</span><button type="button" data-nb="${i}" data-d="1" aria-label="Plus">+</button></div>${retirer}</div></div>`;
   }
+
+  // Une photo sans aliment peut être gardée pour compléter le repas plus tard (elle ne compte pas dans les calculs).
+  function photoSeule() { return !B.items.length && !!(B.photoBlob || (B.photo && !B.retirerPhoto)); }
 
   const ajouterItem = it => { memoriser(); B.items.push(it); dessiner(); signalerAjout(itemLibelle(it)); };
 
@@ -369,11 +379,13 @@ export function rendre(el, app) {
       if (avant.items.length || Object.keys(avant.contexte).length || avant.photoBlob) toast('Repas vidé', { action: 'Annuler', onAction: () => { B = avant; dessiner(); }, duree: 5000 });
     });
     $('#s-enregistrer').addEventListener('click', async () => {
-      if (!B.items.length) return;
+      const seule = photoSeule();
+      if (!B.items.length && !seule) return;
+      if (seule) B.enType = false;
       if (B.enType && !B.nomType.trim()) { toast('Donne un nom au repas type'); $('#s-nomtype').focus(); return; }
       const modif = !!B.id; const date = B.date;
       await enregistrer();
-      toast(modif ? 'Repas modifié' : 'Repas enregistré');
+      toast(seule ? 'Photo gardée : le repas sera à compléter' : modif ? 'Repas modifié' : 'Repas enregistré');
       B = null; app.ctx.date = date; app.naviguer('aujourdhui');
     });
   }
@@ -389,4 +401,6 @@ export function rendre(el, app) {
   }
 
   dessiner();
+  if (prise?.code) traiterCode(prise.code);
+  else if (prise) toast('Photo ajoutée. Indique les aliments, ou garde la photo pour compléter plus tard.', { duree: 5000 });
 }

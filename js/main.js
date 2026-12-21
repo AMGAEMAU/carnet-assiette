@@ -12,6 +12,7 @@ const VUES = {
   accueil: () => import('./views/accueil.js'),
   aujourdhui: () => import('./views/aujourdhui.js'),
   ajouter: () => import('./views/ajouter.js'),
+  photo: () => import('./views/photo.js'),
   tendances: () => import('./views/tendances.js'),
   bilans: () => import('./views/bilans.js'),
   ia: () => import('./views/ia.js'),
@@ -20,7 +21,7 @@ const VUES = {
   plus: () => import('./views/plus.js'),
 };
 const SANS_PROFIL = ['accueil', 'reglages', 'profils'];
-const TITRES = { accueil: 'Bienvenue', aujourdhui: 'Aujourd’hui', ajouter: 'Ajouter un repas', tendances: 'Tendances', bilans: 'Bilans', ia: 'Atelier IA', profils: 'Profils', reglages: 'Réglages', plus: 'Plus' };
+const TITRES = { accueil: 'Bienvenue', aujourdhui: 'Aujourd’hui', ajouter: 'Ajouter un repas', photo: 'Photo d’un repas', tendances: 'Tendances', bilans: 'Bilans', ia: 'Atelier IA', profils: 'Profils', reglages: 'Réglages', plus: 'Plus' };
 
 const conteneur = document.getElementById('vue');
 let vueCourante = null;

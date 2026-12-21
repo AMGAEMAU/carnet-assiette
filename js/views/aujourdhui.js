@@ -68,6 +68,7 @@ export function rendre(el, app) {
           ${saisies.length ? `<div class="journal">${saisies.map(s => `<div class="repas">
               <span class="heure">${esc(s.heure || '')}</span>
               <div style="min-width:0"><span class="moment">${esc(MOMENT[s.moment]?.nom || 'Repas')}</span>
+                ${s.items?.length ? '' : `<p class="petit"><span class="etiquette orange">photo à compléter</span> <button class="btn btn-petit" type="button" data-modifier="${s.id}">Compléter</button></p>`}
                 <ul>${(s.items || []).map(it => { const f = itemFamille(it); return `<li>${f ? `<span class="pastille-fam" style="background:${couleurFamille(f)}"></span>` : '<span class="pastille-fam" style="background:var(--f-laitiers);opacity:.4"></span>'}${esc(itemLibelle(it))}</li>`; }).join('')}</ul>
                 ${s.contexte?.note ? `<p class="petit discret" style="margin-top:4px">« ${esc(s.contexte.note)} »</p>` : ''}
               </div>

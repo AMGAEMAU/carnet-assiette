@@ -10,8 +10,62 @@
   "background_color": "#F4F7F3",
   "theme_color": "#2F7D5B",
   "icons": [
-    { "src": "icons/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icons/icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Photo d’un repas",
+      "short_name": "Photo",
+      "description": "Ouvre directement l’appareil photo pour une assiette ou un emballage",
+      "url": "./#photo",
+      "icons": [
+        {
+          "src": "icons/raccourci-photo.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ajouter un repas",
+      "short_name": "Ajouter",
+      "url": "./#ajouter",
+      "icons": [
+        {
+          "src": "icons/raccourci-ajouter.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ma journée",
+      "short_name": "Aujourd’hui",
+      "url": "./#aujourdhui",
+      "icons": [
+        {
+          "src": "icons/raccourci-jour.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

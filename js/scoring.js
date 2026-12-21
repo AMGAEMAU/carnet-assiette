@@ -63,7 +63,7 @@ export function indexer(profil, { saisies, activites, pesees }) {
   const parDate = (rows) => { const m = new Map(); for (const r of rows) { if (r.profil_id !== profil.id) continue; if (!m.has(r.date)) m.set(r.date, []); m.get(r.date).push(r); } return m; };
   return {
     profil,
-    saisies: parDate(saisies),
+    saisies: parDate(saisies.filter(s => s.items?.length)), // une photo pas encore complétée ne compte pas
     activites: parDate(activites),
     pesees: pesees.filter(p => p.profil_id === profil.id).sort((a, b) => a.date.localeCompare(b.date)),
     memo: new Map(),
