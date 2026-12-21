@@ -335,3 +335,8 @@ dialog .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap:
 .nutri-jour.nutri-ok { background: var(--good); opacity: .9; }
 .nutri-jour.nutri-dessus { background: var(--warn); opacity: .9; }
 .nutri-jours .petit { margin-left: 6px; }
+/* Toast : largeur selon le texte (sinon limitée à la moitié de l'écran), et au-dessus de la barre d'action de la saisie */
+#toast { width: max-content; }
+body:has(.barre-action) #toast { bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 900px) { body:has(.barre-action) #toast { bottom: 92px; } }
+.panier-ligne .retirer { margin-left: auto; }

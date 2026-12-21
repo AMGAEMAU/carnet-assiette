@@ -12,6 +12,11 @@ import { scanDisponible, demarrerScan, lireDepuisImage, codeValide } from '../sc
 import { compresser } from '../photo.js';
 
 let B = null; // brouillon en cours
+let raccourciPose = false;
+
+// Historique des modifications du contenu du repas, pour « Annuler » (dernier geste d'abord).
+const HISTO_MAX = 40;
+function memoriser() { (B.historique ||= []).push(structuredClone(B.items)); if (B.historique.length > HISTO_MAX) B.historique.shift(); }
 
 function nouveau(profilId, date) {
   const h = heureStr();
@@ -70,7 +75,8 @@ export function rendre(el, app) {
       </div>
 
       <div class="barre-action">
-        <button class="btn btn-discret" type="button" id="s-annuler">${B.id ? 'Annuler' : 'Vider'}</button>
+        <button class="btn btn-discret" type="button" id="s-annuler">${B.id ? 'Abandonner' : 'Vider'}</button>
+        <button class="btn btn-petit" type="button" id="s-defaire" ${B.historique?.length ? '' : 'disabled'} title="Annuler le dernier changement (Ctrl+Z)" aria-label="Annuler le dernier changement">↶ Annuler</button>
         <button class="btn btn-primaire" type="button" id="s-enregistrer" ${B.items.length ? '' : 'disabled'}>Enregistrer${B.items.length ? ' · ' + B.items.length : ''}</button>
       </div>
     </section>`;
@@ -116,6 +122,7 @@ export function rendre(el, app) {
 
   function lignePanier(it, i) {
     const f = itemFamille(it);
+    const retirer = `<button type="button" class="btn btn-discret btn-petit btn-danger retirer" data-retirer="${i}" aria-label="Retirer cet élément" title="Retirer">✕</button>`;
     const pastille = f ? `<span class="pastille-fam" style="background:${couleurFamille(f)}"></span>` : '';
     if (it.type === 'famille') {
       const mes = it.mesure || 'main';
@@ -123,10 +130,10 @@ export function rendre(el, app) {
       const stepper = `<div class="stepper"><button type="button" data-nb="${i}" data-d="-1" aria-label="Moins">−</button><span>${it.nb || 1}</span><button type="button" data-nb="${i}" data-d="1" aria-label="Plus">+</button></div>`;
       const champ = (attr, val, max, larg = 76) => `<input type="number" ${attr}="${i}" value="${Math.round(val || 0) || ''}" min="1" max="${max}" inputmode="numeric" style="width:${larg}px;min-height:32px;padding:4px 8px" aria-label="Grammes">`;
       const reglage = mes === 'g'
-        ? `<label class="rangee petit discret" style="flex-wrap:nowrap;gap:6px">${champ('data-g-total', it.grammes, 3000, 90)} g</label><button type="button" class="btn btn-discret btn-petit btn-danger" data-retirer="${i}" aria-label="Retirer">✕</button>`
+        ? `<label class="rangee petit discret" style="flex-wrap:nowrap;gap:6px">${champ('data-g-total', it.grammes, 3000, 90)} g</label>${retirer}`
         : mes === 'piece'
-          ? `${stepper}<label class="rangee petit discret" style="flex-wrap:nowrap;gap:6px">× ${champ('data-g-piece', it.g_piece, 1000)} g</label>`
-          : `<select data-taille="${i}" aria-label="Taille de portion" style="width:auto;min-height:32px;padding:4px 8px;font-size:.88rem">${TAILLES.map(t => `<option value="${t.id}" ${t.id === (it.taille || 'normal') ? 'selected' : ''}>${t.nom}</option>`).join('')}</select>${stepper}`;
+          ? `${stepper}<label class="rangee petit discret" style="flex-wrap:nowrap;gap:6px">× ${champ('data-g-piece', it.g_piece, 1000)} g</label>${retirer}`
+          : `<select data-taille="${i}" aria-label="Taille de portion" style="width:auto;min-height:32px;padding:4px 8px;font-size:.88rem">${TAILLES.map(t => `<option value="${t.id}" ${t.id === (it.taille || 'normal') ? 'selected' : ''}>${t.nom}</option>`).join('')}</select>${stepper}${retirer}`;
       return `<div class="panier-ligne panier-famille"><div class="nom">
         <div class="rangee" style="justify-content:space-between"><span>${pastille}<b>${esc(f?.nom)}</b> <span class="petit discret">${mes === 'main' ? esc(f?.unite) : '≈ ' + Math.round(itemGrammes(it)) + ' g'}</span></span>
           <div class="segments segments-petits" role="group" aria-label="Façon de mesurer">${MESURES.map(m => `<button type="button" data-mesure="${i}" data-val="${m.id}" aria-pressed="${mes === m.id}">${m.nom}</button>`).join('')}</div></div>
@@ -137,10 +144,27 @@ export function rendre(el, app) {
         <label class="rangee petit discret" style="flex-wrap:nowrap">Quantité <input type="number" data-grammes="${i}" value="${Math.round(it.grammes)}" min="1" max="3000" inputmode="numeric" style="width:90px;min-height:32px;padding:4px 8px"> g</label></div>
       <button type="button" class="btn btn-discret btn-petit btn-danger" data-retirer="${i}" aria-label="Retirer">✕</button></div>`;
     return `<div class="panier-ligne"><div class="nom"><span><b>${esc(BOISSON[it.boisson]?.nom)}</b> <span class="petit discret">${esc(CONTENANT[it.contenant]?.nom.toLowerCase())}, ${CONTENANT[it.contenant]?.ml} ml</span></span></div>
-      <div class="stepper"><button type="button" data-nb="${i}" data-d="-1" aria-label="Moins">−</button><span>${it.nb || 1}</span><button type="button" data-nb="${i}" data-d="1" aria-label="Plus">+</button></div></div>`;
+      <div class="rangee" style="flex-wrap:nowrap"><div class="stepper"><button type="button" data-nb="${i}" data-d="-1" aria-label="Moins">−</button><span>${it.nb || 1}</span><button type="button" data-nb="${i}" data-d="1" aria-label="Plus">+</button></div>${retirer}</div></div>`;
   }
 
-  const ajouterItem = it => { B.items.push(it); dessiner(); };
+  const ajouterItem = it => { memoriser(); B.items.push(it); dessiner(); signalerAjout(itemLibelle(it)); };
+
+  function defaire() {
+    const prec = B?.historique?.pop();
+    if (!prec) return;
+    B.items = prec; dessiner(); toast('Dernier changement annulé');
+  }
+  // Sur téléphone, le repas est plus bas que les tuiles : on confirme chaque ajout, avec un retour arrière.
+  function signalerAjout(nom) { toast(`Ajouté : ${nom}`, { action: 'Annuler', onAction: defaire, duree: 4000 }); }
+  if (!raccourciPose) {
+    raccourciPose = true;
+    document.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return;
+      if (!document.querySelector('.vue.saisie') || document.querySelector('dialog[open]')) return;
+      const t = e.target; if (t.matches?.('input, textarea, select') && t.type !== 'checkbox') return; // laisser l'annulation de frappe native
+      e.preventDefault(); document.getElementById('s-defaire')?.click();
+    });
+  }
 
   function choisirQuantite(a) {
     const portion = a.portion_g || FAMILLE[a.famille]?.g || 100;
@@ -161,8 +185,8 @@ export function rendre(el, app) {
           al = ex || await store.put('aliments', { ...al, famille: fam || al.famille, famille_devinee: false, foyer_id: foyer().id });
         }
         else if (fam && fam !== al.famille && al.source !== 'generique') al = await store.put('aliments', { ...al, famille: fam, famille_devinee: false });
-        B.items.push({ type: 'aliment', aliment: instantane({ ...al, famille: fam || al.famille }), grammes: Number(f.querySelector('#q-g').value) || portion });
-        B.off = null; dessiner();
+        B.off = null;
+        ajouterItem({ type: 'aliment', aliment: instantane({ ...al, famille: fam || al.famille }), grammes: Number(f.querySelector('#q-g').value) || portion });
       },
     });
   }
@@ -233,6 +257,8 @@ export function rendre(el, app) {
     return saved;
   }
 
+  function actualiserDefaire() { const b = el.querySelector('#s-defaire'); if (b) b.disabled = !B.historique?.length; }
+
   function brancher() {
     const $ = s => el.querySelector(s);
     $('#s-date').addEventListener('change', e => { B.date = e.target.value || today(); });
@@ -240,30 +266,36 @@ export function rendre(el, app) {
     el.querySelectorAll('[data-moment]').forEach(b => b.addEventListener('click', () => { B.moment = b.dataset.moment; B.momentChoisi = true; dessiner(); }));
     el.querySelectorAll('[data-onglet]').forEach(b => b.addEventListener('click', () => { B.onglet = b.dataset.onglet; B.off = null; dessiner(); if (B.onglet === 'precis') $('#s-recherche')?.focus(); }));
     el.querySelectorAll('[data-famille]').forEach(b => b.addEventListener('click', () => {
+      memoriser();
       const ex = B.items.find(i => i.type === 'famille' && i.famille === b.dataset.famille && !i.libelle && (i.mesure || 'main') === 'main' && (i.taille || 'normal') === 'normal');
       if (ex) ex.nb = (ex.nb || 1) + 1; else B.items.push({ type: 'famille', famille: b.dataset.famille, nb: 1, taille: 'normal', libelle: '' });
-      dessiner();
+      dessiner(); signalerAjout(`${FAMILLE[b.dataset.famille].nom.toLowerCase()} (${(ex?.nb) || 1} ${FAMILLE[b.dataset.famille].unite})`);
     }));
     el.querySelectorAll('[data-piece]').forEach(b => b.addEventListener('click', () => {
       const x = PIECES_COURANTES[b.dataset.piece];
+      memoriser();
       const ex = B.items.find(i => i.type === 'famille' && i.mesure === 'piece' && i.famille === x.famille && i.libelle === x.libelle);
       if (ex) ex.nb = (ex.nb || 1) + 1; else B.items.push({ type: 'famille', famille: x.famille, libelle: x.libelle, mesure: 'piece', nb: 1, g_piece: x.g });
-      dessiner();
+      dessiner(); signalerAjout(`${x.nom.toLowerCase()} × ${(ex?.nb) || 1}`);
     }));
     el.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', async () => {
       const fav = store.get('repas_types', b.dataset.fav);
-      if (B.items.length) { B.items.push(...structuredClone(fav.items)); dessiner(); return; }
+      if (B.items.length) { memoriser(); B.items.push(...structuredClone(fav.items)); dessiner(); signalerAjout(fav.nom); return; }
       const s = await enregistrer(structuredClone(fav.items), fav);
       toast(`« ${fav.nom} » enregistré`, { action: 'Annuler', onAction: () => store.remove('saisies', s.id) });
       B = null; app.naviguer('aujourdhui');
     }));
     // Panier
     el.querySelectorAll('[data-nb]').forEach(b => b.addEventListener('click', () => {
+      memoriser();
       const it = B.items[b.dataset.nb]; it.nb = (it.nb || 1) + Number(b.dataset.d);
       if (it.nb <= 0) B.items.splice(Number(b.dataset.nb), 1);
       dessiner();
     }));
-    el.querySelectorAll('[data-retirer]').forEach(b => b.addEventListener('click', () => { B.items.splice(Number(b.dataset.retirer), 1); dessiner(); }));
+    el.querySelectorAll('[data-retirer]').forEach(b => b.addEventListener('click', () => {
+      memoriser(); const [it] = B.items.splice(Number(b.dataset.retirer), 1); dessiner();
+      toast(`Retiré : ${itemLibelle(it)}`, { action: 'Annuler', onAction: defaire, duree: 4000 });
+    }));
     el.querySelectorAll('[data-libelle]').forEach(i => i.addEventListener('input', () => {
       const it = B.items[i.dataset.libelle]; it.libelle = i.value;
       // Le poids d'une pièce suit la précision tant qu'il n'a pas été corrigé à la main.
@@ -275,6 +307,7 @@ export function rendre(el, app) {
     el.querySelectorAll('[data-mesure]').forEach(b => b.addEventListener('click', () => {
       const it = B.items[b.dataset.mesure]; const avant = it.mesure || 'main'; const apres = b.dataset.val;
       if (avant === apres) return;
+      memoriser();
       const g = Math.round(itemGrammes(it));
       if (apres === 'g') { it.grammes = g || FAMILLE[it.famille]?.g; }
       if (apres === 'piece') { it.g_piece = poidsPiece(it.famille, it.libelle); it.g_piece_manuel = false; it.nb = Math.max(1, Math.round(g / it.g_piece)) || 1; }
@@ -284,7 +317,7 @@ export function rendre(el, app) {
     }));
     el.querySelectorAll('[data-g-total]').forEach(c => c.addEventListener('input', () => { B.items[c.dataset.gTotal].grammes = Number(c.value) || 0; }));
     el.querySelectorAll('[data-g-piece]').forEach(c => c.addEventListener('input', () => { const it = B.items[c.dataset.gPiece]; it.g_piece = Number(c.value) || 0; it.g_piece_manuel = true; }));
-    el.querySelectorAll('[data-taille]').forEach(s => s.addEventListener('change', () => { B.items[s.dataset.taille].taille = s.value; }));
+    el.querySelectorAll('[data-taille]').forEach(s => s.addEventListener('change', () => { memoriser(); B.items[s.dataset.taille].taille = s.value; actualiserDefaire(); }));
     el.querySelectorAll('[data-grammes]').forEach(i => i.addEventListener('input', () => { B.items[i.dataset.grammes].grammes = Number(i.value) || 0; }));
     // Boissons
     el.querySelectorAll('[data-boisson]').forEach(b => b.addEventListener('click', () => {
@@ -328,7 +361,13 @@ export function rendre(el, app) {
     $('#s-entype')?.addEventListener('change', e => { B.enType = e.target.checked; $('#s-nomtype').hidden = !B.enType; if (B.enType) $('#s-nomtype').focus(); });
     $('#s-nomtype')?.addEventListener('input', e => { B.nomType = e.target.value; });
     // Actions
-    $('#s-annuler').addEventListener('click', () => { const etaitModif = !!B.id; B = nouveau(p.id, app.ctx.date); if (etaitModif) app.naviguer('aujourdhui'); else dessiner(); });
+    $('#s-defaire').addEventListener('click', defaire);
+    $('#s-annuler').addEventListener('click', () => {
+      const etaitModif = !!B.id; const avant = B; B = nouveau(p.id, app.ctx.date);
+      if (etaitModif) { app.naviguer('aujourdhui'); return; }
+      dessiner();
+      if (avant.items.length || Object.keys(avant.contexte).length || avant.photoBlob) toast('Repas vidé', { action: 'Annuler', onAction: () => { B = avant; dessiner(); }, duree: 5000 });
+    });
     $('#s-enregistrer').addEventListener('click', async () => {
       if (!B.items.length) return;
       if (B.enType && !B.nomType.trim()) { toast('Donne un nom au repas type'); $('#s-nomtype').focus(); return; }
