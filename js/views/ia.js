@@ -3,6 +3,7 @@
 import * as store from '../store.js';
 import { profils, profilActif } from '../etat.js';
 import { TYPES_REQUETE, construireRequete, taille, lireReponse, journaliser, importerPistes, consigne, enregistrerConsigne } from '../ia.js';
+import { NOM_ANALYSE_PHOTO } from '../ia-assiette.js';
 import { TYPE_PROFIL } from '../data/referentiels.js';
 import { esc, today, addDays, copier, telecharger, toast, fmtDate, fmtNum } from '../util.js';
 import { confirmer } from './commun.js';
@@ -76,7 +77,7 @@ export function rendre(el, app) {
 
     <div class="carte">
       <div class="carte-titre"><h2>Journal IA</h2><span class="petit discret">${journal.length} échange${journal.length > 1 ? 's' : ''}</span></div>
-      ${journal.length ? `<div style="display:grid;gap:8px">${journal.map(j => `<details class="repli" style="border-top:1px solid var(--line);padding-top:8px"><summary>${esc(TYPES_REQUETE[j.type]?.nom || j.type)} <span class="petit discret" style="font-weight:400">· ${esc(fmtDate((j.created_at || '').slice(0, 10)))} · période du ${esc(j.debut)} au ${esc(j.fin)} · ${j.statut === 'applique' ? 'appliqué' : 'enregistré'}</span></summary><div>
+      ${journal.length ? `<div style="display:grid;gap:8px">${journal.map(j => `<details class="repli" style="border-top:1px solid var(--line);padding-top:8px"><summary>${esc(TYPES_REQUETE[j.type]?.nom || (j.type === 'assiette' ? NOM_ANALYSE_PHOTO : j.type))} <span class="petit discret" style="font-weight:400">· ${esc(fmtDate((j.created_at || '').slice(0, 10)))} · période du ${esc(j.debut)} au ${esc(j.fin)} · ${j.statut === 'applique' ? 'appliqué' : 'enregistré'}</span></summary><div>
         <div class="texte-ia">${esc(j.reponse)}</div>
         ${j.bloc ? `<details class="repli"><summary class="petit">Données structurées</summary><div><pre class="json">${esc(JSON.stringify(j.bloc, null, 2))}</pre></div></details>` : ''}
         <details class="repli"><summary class="petit">Requête envoyée</summary><div><pre class="json">${esc(j.requete || '')}</pre></div></details>

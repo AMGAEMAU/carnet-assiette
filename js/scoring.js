@@ -211,7 +211,8 @@ export function statsJour(idx, date, P) {
     let proteines = false;
     for (const it of sa.items || []) {
       const kBrut = itemKcal(it);
-      const k = kBrut * (it.type === 'famille' ? (P.balance.majoration_saisie_rapide || 1) : 1);
+      // l'IA compte à part les matières grasses visibles : pas de majoration pour ses propositions
+      const k = kBrut * (it.type === 'famille' && it.source !== 'ia' ? (P.balance.majoration_saisie_rapide || 1) : 1);
       s.kcal += k; s.kcalCat[categorieEnergie(it)] += k;
       const nu = itemNutriments(it);
       for (const key of Object.keys(s.nutri)) s.nutri[key] += nu[key] || 0;

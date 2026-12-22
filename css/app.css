@@ -353,3 +353,7 @@ body:has(.barre-action) #toast { bottom: calc(148px + env(safe-area-inset-bottom
 .declencheur:disabled { opacity: .45; cursor: default; }
 .declencheur:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 3px; }
 .photo-legende { text-align: center; }
+.ia-photo { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; border-color: var(--accent); }
+.ia-prop { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+.ia-prop .case { min-width: 0; flex: 1 1 180px; }
+.ia-prop .case input, .ia-prop .case .pastille-fam { flex: none; }

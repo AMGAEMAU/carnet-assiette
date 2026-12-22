@@ -10,6 +10,8 @@ import { badgeNs, badgeNova, dialogue, vide } from './commun.js';
 import { parCodeBarres, rechercher, instantane } from '../off.js';
 import { scanDisponible, demarrerScan, lireDepuisImage, codeValide } from '../scan.js';
 import { compresser } from '../photo.js';
+import { photo as lirePhotoSaisie } from '../sync.js';
+import { demandeAssiette, lireAssiette, journaliserAssiette } from '../ia-assiette.js';
 
 let B = null; // brouillon en cours
 let raccourciPose = false;
@@ -53,6 +55,11 @@ export function rendre(el, app) {
       ${favs.length && !B.id ? `<div style="display:grid;gap:6px"><span class="label">Repas types · un geste et c’est enregistré</span>
         <div class="favoris">${favs.map(f => `<button type="button" class="favori" data-fav="${f.id}"><b>${esc(f.nom)}</b><small>${esc((f.items || []).map(itemLibelle).join(', '))}</small></button>`).join('')}</div></div>` : ''}
 
+      ${aPhoto() && !B.items.length ? `<div class="carte ia-photo">
+        <div style="display:grid;gap:4px"><b>Faire analyser la photo par l’IA</b><span class="petit discret">L’IA propose les aliments et leurs quantités ; tu vérifies avant de les ajouter.</span></div>
+        <div class="rangee"><button type="button" class="btn btn-primaire btn-petit" data-ia-envoyer>1. Envoyer à l’IA</button><button type="button" class="btn btn-petit" data-ia-coller>2. Coller sa réponse</button></div>
+      </div>` : ''}
+
       <div class="segments" role="group" aria-label="Mode de saisie">
         ${[['rapide', 'Rapide'], ['precis', 'Précis'], ['boisson', 'Boissons']].map(([k, n]) => `<button type="button" data-onglet="${k}" aria-pressed="${B.onglet === k}">${n}</button>`).join('')}
       </div>
@@ -76,7 +83,8 @@ export function rendre(el, app) {
           <input type="file" id="s-photo" accept="image/*" capture="environment" hidden>
           ${B.photoBlob || (B.photo && !B.retirerPhoto) ? '<button class="btn btn-discret btn-petit btn-danger" type="button" id="s-photo-suppr">Retirer la photo</button>' : '<span class="petit discret">Compressée sur l’appareil avant l’envoi</span>'}
         </div>
-        ${B.photoBlob ? `<img id="s-apercu" alt="Aperçu de la photo" style="max-height:180px;border-radius:8px;object-fit:cover;justify-self:start">` : ''}
+        ${aPhoto() ? `<img id="s-apercu" alt="Aperçu de la photo" style="max-height:180px;border-radius:8px;object-fit:cover;justify-self:start">
+        <div class="rangee"><span class="petit discret">Analyse par l’IA :</span><button type="button" class="btn btn-petit" data-ia-envoyer>Envoyer à l’IA</button><button type="button" class="btn btn-petit" data-ia-coller>Coller sa réponse</button></div>` : ''}
         ${!B.id ? `<label class="case"><input type="checkbox" id="s-entype" ${B.enType ? 'checked' : ''}> Enregistrer aussi comme repas type</label>
         <input type="text" id="s-nomtype" placeholder="Nom du repas type, par exemple « Petit-déj habituel »" value="${esc(B.nomType)}" ${B.enType ? '' : 'hidden'}>` : ''}
       </div>
@@ -154,8 +162,81 @@ export function rendre(el, app) {
       <div class="rangee" style="flex-wrap:nowrap"><div class="stepper"><button type="button" data-nb="${i}" data-d="-1" aria-label="Moins">−</button><span>${it.nb || 1}</span><button type="button" data-nb="${i}" data-d="1" aria-label="Plus">+</button></div>${retirer}</div></div>`;
   }
 
+  const aPhoto = () => !!(B.photoBlob || (B.photo && !B.retirerPhoto));
+  const blobPhoto = async () => B.photoBlob || (B.photo && !B.retirerPhoto ? await lirePhotoSaisie({ photo: B.photo }) : null);
+
+  // ---------- Analyse de la photo par l'IA (sans API : partage ou copier-coller) ----------
+  function envoyerIA() {
+    dialogue({
+      titre: 'Envoyer la photo à l’IA',
+      valider: null, annuler: 'Fermer',
+      contenu: `<p class="petit">L’appli prépare la demande ; tu l’envoies avec la photo à Claude (ou à l’IA de ton choix), puis tu reviens coller sa réponse.</p>
+        <label class="champ"><span>Précision pour l’IA (facultatif)</span><input type="text" id="ia-precision" maxlength="200" placeholder="Ex. : j’ai mangé la moitié, sauce au roquefort…"></label>
+        <div style="display:grid;gap:8px">
+          <button type="button" class="btn btn-primaire" id="ia-partager">Partager la photo et la demande</button>
+          <div class="rangee"><button type="button" class="btn btn-petit" id="ia-copier">Copier la demande</button><a class="btn btn-petit" id="ia-telecharger" download="repas.jpg">Enregistrer la photo</a></div>
+        </div>
+        <p class="petit discret" id="ia-aide">Avec « Partager », choisis l’appli Claude. La demande est aussi copiée : si elle n’apparaît pas dans le message, colle-la. Sans partage possible, copie la demande et joins la photo enregistrée.</p>`,
+      onOuvrir: async (f, d) => {
+        const b = await blobPhoto();
+        if (!b) { f.querySelector('#ia-aide').textContent = 'La photo n’est pas disponible sur cet appareil (pas encore téléchargée).'; return; }
+        const fichier = new File([b], `repas-${B.date}.jpg`, { type: b.type || 'image/jpeg' });
+        const lien = f.querySelector('#ia-telecharger'); lien.href = URL.createObjectURL(b); lien.download = fichier.name;
+        const texte = () => demandeAssiette({ precision: f.querySelector('#ia-precision').value, moment: MOMENT[B.moment]?.nom });
+        const copier = async () => { try { await navigator.clipboard.writeText(texte()); return true; } catch { return false; } };
+        f.querySelector('#ia-copier').addEventListener('click', async () => toast(await copier() ? 'Demande copiée : colle-la dans l’IA avec la photo' : 'La copie a échoué'));
+        const partage = f.querySelector('#ia-partager');
+        if (!navigator.canShare?.({ files: [fichier] })) { partage.hidden = true; return; }
+        partage.addEventListener('click', async () => {
+          await copier();
+          try { await navigator.share({ files: [fichier], text: texte(), title: 'Analyse de mon repas' }); d.close(); toast('Une fois la réponse obtenue, touche « Coller sa réponse »', { duree: 5000 }); }
+          catch (e) { if (e.name !== 'AbortError') toast('Le partage a échoué : copie la demande et enregistre la photo'); }
+        });
+      },
+    });
+  }
+
+  function collerIA() {
+    let lu = { propositions: [] };
+    dialogue({
+      titre: 'Réponse de l’IA',
+      valider: 'Ajouter au repas',
+      contenu: `<p class="petit">Copie toute la réponse de l’IA (ou au moins son bloc de code final) et colle-la ici.</p>
+        <textarea id="ia-reponse" style="min-height:120px" placeholder="Colle la réponse ici"></textarea>
+        <button type="button" class="btn btn-petit" id="ia-lire-pp" style="justify-self:start">Coller depuis le presse-papiers</button>
+        <div id="ia-propositions" aria-live="polite"></div>`,
+      onOuvrir: f => {
+        const zone = f.querySelector('#ia-reponse'); const sortie = f.querySelector('#ia-propositions');
+        const afficher = () => {
+          lu = lireAssiette(zone.value);
+          if (!zone.value.trim()) { sortie.innerHTML = ''; return; }
+          if (lu.erreur && !lu.propositions.length) { sortie.innerHTML = `<p class="petit" style="color:var(--warn)">${esc(lu.erreur)}</p>`; return; }
+          sortie.innerHTML = `<div style="display:grid;gap:6px"><span class="label">Coche ce qui est juste et corrige les grammes</span>
+            ${lu.propositions.map((x, i) => `<div class="ia-prop"><label class="case"><input type="checkbox" data-ia-garder="${i}" checked><span class="pastille-fam" style="background:${couleurFamille(x.famille)}"></span>${esc(x.libelle)}${x.exact ? ' <span class="etiquette verte">valeurs de l’emballage</span>' : ''}${x.confiance === 'faible' ? ' <span class="etiquette orange">incertain</span>' : ''}</label>
+              <label class="rangee petit discret" style="flex-wrap:nowrap;gap:6px"><input type="number" data-ia-g="${i}" value="${x.grammes}" min="1" max="3000" inputmode="numeric" style="width:80px;min-height:32px;padding:4px 8px" aria-label="Grammes de ${esc(x.libelle)}"> g</label></div>`).join('')}
+            ${lu.remarque ? `<p class="petit discret">IA : « ${esc(lu.remarque)} »</p>` : ''}</div>`;
+        };
+        zone.addEventListener('input', afficher);
+        f.querySelector('#ia-lire-pp').addEventListener('click', async () => {
+          try { zone.value = await navigator.clipboard.readText(); afficher(); }
+          catch { toast('Accès au presse-papiers refusé : colle la réponse dans la zone de texte'); zone.focus(); }
+        });
+      },
+      onValider: async f => {
+        const garder = lu.propositions.filter((x, i) => f.querySelector(`[data-ia-garder="${i}"]`)?.checked).map(x => {
+          const i = lu.propositions.indexOf(x); const g = Math.round(Number(f.querySelector(`[data-ia-g="${i}"]`)?.value) || x.grammes);
+          return { ...structuredClone(x.item), grammes: Math.min(3000, Math.max(1, g)) };
+        });
+        if (!garder.length) { toast(lu.propositions.length ? 'Coche au moins un aliment' : 'Colle d’abord la réponse de l’IA'); return false; }
+        memoriser(); B.items.push(...garder); dessiner();
+        toast(`${garder.length} aliment${garder.length > 1 ? 's' : ''} ajouté${garder.length > 1 ? 's' : ''} depuis la photo`, { action: 'Annuler', onAction: defaire, duree: 5000 });
+        journaliserAssiette({ profilId: B.profilId, date: B.date, requete: demandeAssiette({ moment: MOMENT[B.moment]?.nom }), reponse: f.querySelector('#ia-reponse').value, applique: true }).catch(() => {});
+      },
+    });
+  }
+
   // Une photo sans aliment peut être gardée pour compléter le repas plus tard (elle ne compte pas dans les calculs).
-  function photoSeule() { return !B.items.length && !!(B.photoBlob || (B.photo && !B.retirerPhoto)); }
+  function photoSeule() { return !B.items.length && aPhoto(); }
 
   const ajouterItem = it => { memoriser(); B.items.push(it); dessiner(); signalerAjout(itemLibelle(it)); };
 
@@ -367,6 +448,9 @@ export function rendre(el, app) {
       try { B.photoBlob = await compresser(file); B.retirerPhoto = false; dessiner(); } catch { toast('Cette image n’a pas pu être lue'); }
     });
     if (B.photoBlob) $('#s-apercu').src = URL.createObjectURL(B.photoBlob);
+    else if (aPhoto()) blobPhoto().then(b => { const i = el.querySelector('#s-apercu'); if (b && i) i.src = URL.createObjectURL(b); });
+    el.querySelectorAll('[data-ia-envoyer]').forEach(b => b.addEventListener('click', envoyerIA));
+    el.querySelectorAll('[data-ia-coller]').forEach(b => b.addEventListener('click', collerIA));
     $('#s-photo-suppr')?.addEventListener('click', () => { B.photoBlob = null; B.retirerPhoto = true; dessiner(); });
     $('#s-entype')?.addEventListener('change', e => { B.enType = e.target.checked; $('#s-nomtype').hidden = !B.enType; if (B.enType) $('#s-nomtype').focus(); });
     $('#s-nomtype')?.addEventListener('input', e => { B.nomType = e.target.value; });
@@ -402,5 +486,5 @@ export function rendre(el, app) {
 
   dessiner();
   if (prise?.code) traiterCode(prise.code);
-  else if (prise) toast('Photo ajoutée. Indique les aliments, ou garde la photo pour compléter plus tard.', { duree: 5000 });
+  else if (prise) toast('Photo ajoutée : fais-la analyser par l’IA, indique les aliments toi-même, ou garde-la pour plus tard.', { duree: 5000 });
 }

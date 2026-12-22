@@ -3,7 +3,7 @@
 // (sans passer par le cache HTTP), pour ne jamais mélanger deux versions.
 // Données (Supabase, Open Food Facts) : jamais mises en cache ici, la base locale s'en charge.
 
-const VERSION = 'carnet-assiette-v1.3.0';
+const VERSION = 'carnet-assiette-v1.4.0';
 const COQUILLE = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './icons/icone.svg', './icons/icone-192.png',
   './js/main.js', './js/util.js', './js/store.js', './js/etat.js', './js/scoring.js', './js/coach.js', './js/bilans.js',
@@ -14,6 +14,7 @@ const COQUILLE = [
   './js/views/bilans.js', './js/views/ia.js', './js/views/profils.js', './js/views/reglages.js', './js/views/plus.js',
   './js/views/nutriments.js',
   './js/views/photo.js',
+  './js/ia-assiette.js',
   './icons/raccourci-photo.png',
   './icons/raccourci-ajouter.png',
   './icons/raccourci-jour.png',
