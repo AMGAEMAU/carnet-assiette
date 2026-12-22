@@ -1,7 +1,7 @@
 // Réglages : synchronisation, sauvegardes, santé de l'installation, algorithme, données d'exemple, affichage.
 
 import * as store from '../store.js';
-import { foyer, paramsActifs, versionsAlgo, VERSION_APPLI, marqueExport } from '../etat.js';
+import { foyer, profilActif, paramsActifs, versionsAlgo, VERSION_APPLI, marqueExport } from '../etat.js';
 import { serveur, configuration, configurer, oublier } from '../server/adapter.js';
 import { etat as etatSync, synchroniser, rapprocher, lier, delier, connecterAuFoyer } from '../sync.js';
 import { exporterJSON, exporterCSV, importer, verifier, compter } from '../export.js';
@@ -17,11 +17,6 @@ let resultatImport = ''; // HTML du dernier import, gardé entre deux rendus
 
 const NOMS_TABLES = { foyers: 'Foyer', profils: 'Profils', aliments: 'Aliments du foyer', repas_types: 'Repas types', saisies: 'Repas saisis', activites: 'Activités', pesees: 'Pesées', params_algo: 'Versions de l’algorithme', modeles_ia: 'Modèles de requêtes', journal_ia: 'Journal IA', pistes: 'Pistes' };
 const mo = o => o == null ? '–' : o > 1024 ** 2 ? fmtNum(o / 1024 ** 2, 1) + ' Mo' : fmtNum(o / 1024, 0) + ' Ko';
-
-export function appliquerTheme() {
-  const t = store.meta('theme', 'systeme');
-  if (t === 'systeme') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
-}
 
 export function rendre(el, app) {
   const cfg = configuration(); const sess = serveur.actif ? serveur.session() : null;
@@ -70,7 +65,7 @@ export function rendre(el, app) {
         <select id="r-csv-table" style="width:auto" aria-label="Table à exporter en CSV">${store.TABLES.map(t => `<option value="${t}">${esc(NOMS_TABLES[t])}</option>`).join('')}</select>
         <button class="btn btn-petit" type="button" id="r-csv">Exporter en CSV</button>
       </div>
-      <div class="separe" style="display:grid;gap:8px">
+      <div class="separe" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px">
         <h3>Restaurer ou importer</h3>
         <div class="rangee">
           <select id="r-import-mode" style="width:auto" aria-label="Mode d’import"><option value="fusion">Ajouter aux données actuelles</option><option value="remplacer">Remplacer toutes les données de cet appareil</option></select>
@@ -100,7 +95,7 @@ export function rendre(el, app) {
 
     <div class="carte">
       <h2>Affichage</h2>
-      <div class="segments" role="group" aria-label="Thème">${[['systeme', 'Comme le système'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, n]) => `<button type="button" data-theme-choix="${k}" aria-pressed="${store.meta('theme', 'systeme') === k}">${n}</button>`).join('')}</div>
+      ${profilActif() ? `<div class="rangee"><a class="btn btn-petit" href="#apparence">Changer le visuel</a><span class="petit discret">Couleurs, style, clair ou sombre.</span></div>` : ''}
       <label class="champ" style="max-width:360px"><span>Nom du foyer</span><input type="text" id="r-nom-foyer" value="${esc(f?.nom || '')}" maxlength="40"></label>
     </div>
 
@@ -195,7 +190,6 @@ export function rendre(el, app) {
   // --- Santé
   $('#r-sante')?.addEventListener('click', async () => { try { santeServeur = await serveur.sante(); } catch (e) { toast('Le serveur ne répond pas : ' + e.message); } app.rerendre(); });
   // --- Affichage
-  el.querySelectorAll('[data-theme-choix]').forEach(b => b.addEventListener('click', async () => { await store.setMeta('theme', b.dataset.themeChoix); appliquerTheme(); app.rerendre(); }));
   $('#r-nom-foyer').addEventListener('change', async e => { if (f && e.target.value.trim()) { await store.put('foyers', { ...f, nom: e.target.value.trim() }); toast('Nom du foyer enregistré'); } });
   // --- Exemples
   $('#r-ex-suppr')?.addEventListener('click', async () => { await supprimerExemples(); toast('Données d’exemple supprimées'); app.naviguer(store.all('profils').length ? 'aujourdhui' : 'accueil'); });

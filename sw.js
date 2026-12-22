@@ -3,9 +3,9 @@
 // (sans passer par le cache HTTP), pour ne jamais mélanger deux versions.
 // Données (Supabase, Open Food Facts) : jamais mises en cache ici, la base locale s'en charge.
 
-const VERSION = 'carnet-assiette-v1.4.0';
+const VERSION = 'carnet-assiette-v1.5.0';
 const COQUILLE = [
-  './', './index.html', './manifest.webmanifest', './css/app.css', './icons/icone.svg', './icons/icone-192.png',
+  './', './index.html', './manifest.webmanifest', './css/app.css', './css/visuels.css', './icons/icone.svg', './icons/icone-192.png',
   './js/main.js', './js/util.js', './js/store.js', './js/etat.js', './js/scoring.js', './js/coach.js', './js/bilans.js',
   './js/charts.js', './js/off.js', './js/scan.js', './js/photo.js', './js/ia.js', './js/export.js', './js/sync.js',
   './js/server/adapter.js', './js/server/supabase.js',
@@ -15,6 +15,9 @@ const COQUILLE = [
   './js/views/nutriments.js',
   './js/views/photo.js',
   './js/ia-assiette.js',
+  './js/visuels.js',
+  './polices/baloo-2.woff2', './polices/fredoka.woff2', './polices/outfit.woff2', './polices/young-serif.woff2',
+  './js/views/apparence.js',
   './icons/raccourci-photo.png',
   './icons/raccourci-ajouter.png',
   './icons/raccourci-jour.png',

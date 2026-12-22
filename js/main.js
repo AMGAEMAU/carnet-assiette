@@ -6,7 +6,7 @@ import { foyer, profils, profilActif, choisirProfil } from './etat.js';
 import { demarrer as demarrerSync, onSync, etat as etatSync } from './sync.js';
 import { esc, debounce, today, toast } from './util.js';
 import { pastille } from './views/commun.js';
-import { appliquerTheme } from './views/reglages.js';
+import { appliquerApparence } from './visuels.js';
 
 const VUES = {
   accueil: () => import('./views/accueil.js'),
@@ -18,10 +18,11 @@ const VUES = {
   ia: () => import('./views/ia.js'),
   profils: () => import('./views/profils.js'),
   reglages: () => import('./views/reglages.js'),
+  apparence: () => import('./views/apparence.js'),
   plus: () => import('./views/plus.js'),
 };
 const SANS_PROFIL = ['accueil', 'reglages', 'profils'];
-const TITRES = { accueil: 'Bienvenue', aujourdhui: 'Aujourd’hui', ajouter: 'Ajouter un repas', photo: 'Photo d’un repas', tendances: 'Tendances', bilans: 'Bilans', ia: 'Atelier IA', profils: 'Profils', reglages: 'Réglages', plus: 'Plus' };
+const TITRES = { accueil: 'Bienvenue', aujourdhui: 'Aujourd’hui', ajouter: 'Ajouter un repas', photo: 'Photo d’un repas', tendances: 'Tendances', bilans: 'Bilans', ia: 'Atelier IA', profils: 'Profils', reglages: 'Réglages', apparence: 'Apparence', plus: 'Plus' };
 
 const conteneur = document.getElementById('vue');
 let vueCourante = null;
@@ -60,13 +61,14 @@ async function rendre({ garderDefilement = false } = {}) {
   catch (e) { console.error(e); conteneur.innerHTML = `<div class="carte"><h2>Cet écran n’a pas pu s’afficher</h2><p class="petit discret">${esc(e.message)}</p></div>`; }
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', false));
   document.querySelectorAll(`#nav a[data-vue="${v}"]`).forEach(a => a.setAttribute('aria-current', 'page'));
-  if (['ia', 'profils', 'reglages'].includes(v)) document.querySelector('#nav a[data-vue="plus"]')?.setAttribute('aria-current', 'page');
+  if (['ia', 'profils', 'reglages', 'apparence'].includes(v)) document.querySelector('#nav a[data-vue="plus"]')?.setAttribute('aria-current', 'page');
   rendreEntete();
   if (changement && !garderDefilement) { window.scrollTo(0, 0); }
   else if (garderDefilement) window.scrollTo(0, y);
 }
 
 function rendreEntete() {
+  appliquerApparence(); // le visuel suit le profil affiché
   const ps = profils(); const actif = profilActif();
   const zone = document.getElementById('profils-choix');
   zone.innerHTML = ps.map(p => `<button type="button" class="puce-profil" data-profil="${p.id}" aria-pressed="${p.id === actif?.id}" title="Afficher ${esc(p.nom)}">${pastille(p)}<span>${esc(p.nom.split(' ')[0])}</span></button>`).join('');
@@ -84,7 +86,8 @@ function majSynchro() {
 
 async function demarrer() {
   const { persistant } = await store.ouvrir();
-  appliquerTheme();
+  appliquerApparence();
+  window.addEventListener('carnet-apparence', () => { if (vueCourante === 'apparence') rendre({ garderDefilement: true }); });
   if (!persistant) toast('Stockage local indisponible : les données seront perdues à la fermeture', { duree: 6000 });
   window.addEventListener('hashchange', () => rendre());
   document.getElementById('etat-synchro').addEventListener('click', () => app.naviguer('reglages'));

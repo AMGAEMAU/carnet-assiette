@@ -1,0 +1,144 @@
+/* Visuels : plusieurs habillages de l'appli, chacun en clair et en sombre.
+   js/visuels.js pose data-visuel et data-mode sur <html>. Les mêmes attributs, posés sur une vignette
+   de l'écran Apparence, lui donnent les couleurs du visuel correspondant.
+   Ajouter un visuel : deux blocs de couleurs ici et une ligne dans VISUELS (js/visuels.js). */
+
+[data-visuel][data-mode] { --tete: var(--surface); --tete-ink: var(--ink); --tete-ink-2: var(--ink-2); --tete-line: var(--line); --motif: none; --motif-h: 0px; }
+
+/* Polices des titres, fournies avec l'appli (licence SIL Open Font, polices/LICENCES.txt) : disponibles hors ligne. */
+@font-face { font-family: 'Baloo 2'; src: url(../polices/baloo-2.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: 'Fredoka'; src: url(../polices/fredoka.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Outfit'; src: url(../polices/outfit.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Young Serif'; src: url(../polices/young-serif.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+
+/* ---------- Potager : l'apparence d'origine ---------- */
+[data-visuel="potager"][data-mode] {
+  --bg: #F4F7F3; --surface: #FFFFFF; --surface-2: #E9EFE8; --plate: #FBFCFA; --ink: #17221B; --ink-2: #536158; --line: #D5DED4; --grid: #E3E9E2;
+  --band: rgba(47, 125, 91, .08); --accent: #2F7D5B; --accent-ink: #FFFFFF; --accent-soft: #DCEEE4;
+  --f-legumes: #3E8E5A; --f-fruits: #E0793C; --f-feculents: #D4A23A; --f-pain: #A97C46; --f-proteines: #B5524B; --f-laitiers: #5B8FC4; --f-fromage: #D9B53F; --f-gras: #8D8A3A; --f-sucre: #C2639B; --f-sale: #8C7F73; --f-plats: #7865AE;
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif; --r: 12px; --r-sm: 8px;
+}
+[data-visuel="potager"][data-mode="dark"] {
+  --bg: #0F1511; --surface: #161E19; --surface-2: #1F2923; --plate: #131A15; --ink: #E5EDE7; --ink-2: #9EAEA3; --line: #2B3730; --grid: #222C26;
+  --band: rgba(124, 195, 155, .1); --accent: #7CC39B; --accent-ink: #0F1511; --accent-soft: #1E3A2B;
+  --f-legumes: #5FB07C; --f-fruits: #EE9661; --f-feculents: #E2BA5C; --f-pain: #C69A66; --f-proteines: #D27A72; --f-laitiers: #7FAADA; --f-fromage: #E6C863; --f-gras: #ABA85A; --f-sucre: #D886B6; --f-sale: #AA9E93; --f-plats: #9A88CF;
+}
+
+/* ---------- Marché : tomate et citron, store rayé des étals ---------- */
+[data-visuel="marche"][data-mode] {
+  --bg: #FFF0B8; --surface: #FFFFFF; --surface-2: #FFF6D8; --plate: #FFFDF5; --ink: #33150C; --ink-2: #74503F; --line: #EBD08A; --grid: #F3E3B4;
+  --band: rgba(200, 50, 31, .10); --accent: #C8321F; --accent-ink: #FFFFFF; --accent-soft: #FFE9DF; --good: #2B7F3E; --warn: #934E00; --crit: #A3162B;
+  --tete: #C8321F; --tete-ink: #FFFFFF; --tete-ink-2: #FFF1EA; --tete-line: #C8321F;
+  --motif: radial-gradient(circle at 12px 0, #C8321F 11.5px, transparent 12px) 0 0 / 48px 13px, radial-gradient(circle at 36px 0, #FFFFFF 11.5px, transparent 12px) 0 0 / 48px 13px; --motif-h: 13px;
+  --f-legumes: #2F9E44; --f-fruits: #F76707; --f-feculents: #F2A900; --f-pain: #B9732F; --f-proteines: #D6336C; --f-laitiers: #1C8ADB; --f-fromage: #FCC419; --f-gras: #94A012; --f-sucre: #D6409F; --f-sale: #A0673F; --f-plats: #7048E8;
+  --font-display: 'Baloo 2', 'Bricolage Grotesque', system-ui, sans-serif; --r: 16px; --r-sm: 10px;
+}
+[data-visuel="marche"][data-mode="dark"] {
+  --bg: #24110B; --surface: #341B12; --surface-2: #45261A; --plate: #2B150E; --ink: #FFEFE0; --ink-2: #DDB6A0; --line: #5C3626; --grid: #48291C;
+  --band: rgba(255, 201, 60, .14); --accent: #FFC93C; --accent-ink: #33150C; --accent-soft: #5C3A14; --good: #7BD88A; --warn: #FFB04D; --crit: #FF8A7A;
+  --tete: #A92716; --tete-ink: #FFFFFF; --tete-ink-2: #FFE0D4; --tete-line: #A92716;
+  --motif: radial-gradient(circle at 12px 0, #A92716 11.5px, transparent 12px) 0 0 / 48px 13px, radial-gradient(circle at 36px 0, #FFE9D6 11.5px, transparent 12px) 0 0 / 48px 13px;
+}
+
+/* ---------- Bistrot : nappe vichy en clair, ardoise en sombre ---------- */
+[data-visuel="bistrot"][data-mode] {
+  --bg: #F3E6E7; --surface: #FFFFFF; --surface-2: #F8EEEE; --plate: #FFFDFD; --ink: #2B1418; --ink-2: #6E4F54; --line: #DDC3C6; --grid: #EAD8DA;
+  --band: rgba(142, 27, 46, .09); --accent: #8E1B2E; --accent-ink: #FFFFFF; --accent-soft: #F3D5D9; --good: #2F7A4C; --warn: #8C5100; --crit: #B3261E;
+  --tete: #FFFFFF; --tete-ink: #8E1B2E; --tete-ink-2: #6E4F54; --tete-line: #8E1B2E;
+  --motif: repeating-linear-gradient(90deg, rgba(168, 30, 50, .55) 0 8px, transparent 8px 16px), repeating-linear-gradient(0deg, rgba(168, 30, 50, .55) 0 8px, transparent 8px 16px), #FFFFFF; --motif-h: 16px;
+  --f-legumes: #4C8A4F; --f-fruits: #D9702F; --f-feculents: #D0A03A; --f-pain: #A6713C; --f-proteines: #A83246; --f-laitiers: #5E8DB5; --f-fromage: #DDB53C; --f-gras: #8A8636; --f-sucre: #BE6390; --f-sale: #8B7362; --f-plats: #755C9E;
+  --font-display: 'Young Serif', Georgia, 'Times New Roman', serif; --r: 6px; --r-sm: 4px;
+}
+[data-visuel="bistrot"][data-mode="dark"] {
+  --bg: #1B2224; --surface: #242D30; --surface-2: #2F3A3E; --plate: #1F2729; --ink: #F3F1E7; --ink-2: #B4BFBE; --line: #56646A; --grid: #3A464A;
+  --band: rgba(255, 224, 130, .12); --accent: #FFE082; --accent-ink: #1B2224; --accent-soft: #4A4730; --good: #9BD8A4; --warn: #FFB870; --crit: #FF9C92;
+  --tete: #242D30; --tete-ink: #F3F1E7; --tete-ink-2: #B4BFBE; --tete-line: #8A5A33;
+  --motif: linear-gradient(#8A5A33, #6B4424); --motif-h: 6px;
+  --f-legumes: #8CCB8F; --f-fruits: #F5A672; --f-feculents: #F0CF7A; --f-pain: #D3A673; --f-proteines: #EC8E97; --f-laitiers: #9CC4E6; --f-fromage: #FFE07A; --f-gras: #C8C573; --f-sucre: #EFA3C6; --f-sale: #C4AE9C; --f-plats: #B9A5E2;
+}
+
+/* ---------- Marée : bleu du large, rayures de marinière ---------- */
+[data-visuel="maree"][data-mode] {
+  --bg: #DCEDF6; --surface: #FFFFFF; --surface-2: #EBF5FA; --plate: #FBFEFF; --ink: #0B2239; --ink-2: #46617A; --line: #B7D3E3; --grid: #D3E5EF;
+  --band: rgba(11, 94, 140, .10); --accent: #0B5E8C; --accent-ink: #FFFFFF; --accent-soft: #CBE6F3; --good: #147A62; --warn: #914E00; --crit: #C0392B;
+  --tete: #12305A; --tete-ink: #FFFFFF; --tete-ink-2: #C9DDF0; --tete-line: #12305A;
+  --motif: repeating-linear-gradient(0deg, #FFFFFF 0 4px, #12305A 4px 7px); --motif-h: 14px;
+  --f-legumes: #1F9D7A; --f-fruits: #F2784B; --f-feculents: #E3B23C; --f-pain: #B98A56; --f-proteines: #D9485F; --f-laitiers: #2F86D1; --f-fromage: #F2C744; --f-gras: #8C9A3B; --f-sucre: #C45FA8; --f-sale: #7F8794; --f-plats: #6A62C4;
+  --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif; --r: 14px; --r-sm: 10px;
+}
+[data-visuel="maree"][data-mode="dark"] {
+  --bg: #071827; --surface: #0E2438; --surface-2: #17334C; --plate: #0B1E30; --ink: #E6F2FB; --ink-2: #9DBAD0; --line: #25465F; --grid: #1A3850;
+  --band: rgba(111, 211, 230, .13); --accent: #6FD3E6; --accent-ink: #071827; --accent-soft: #134458; --good: #63D3AE; --warn: #FFB457; --crit: #FF8B7B;
+  --tete: #0B2A4A; --tete-ink: #FFFFFF; --tete-ink-2: #BAD3E8; --tete-line: #0B2A4A;
+  --motif: repeating-linear-gradient(0deg, #D8E8F4 0 4px, #0B2A4A 4px 7px);
+  --f-legumes: #4CC9A3; --f-fruits: #FF9B73; --f-feculents: #F2CB66; --f-pain: #D3AB7B; --f-proteines: #F27A8C; --f-laitiers: #6DB3F0; --f-fromage: #FFDB6B; --f-gras: #B5C264; --f-sucre: #E28CCB; --f-sale: #A9B1BD; --f-plats: #9D96EA;
+}
+
+/* ---------- Bonbon : violet et rose, tout rond, glaçage qui coule ---------- */
+[data-visuel="bonbon"][data-mode] {
+  --bg: #F9E3FA; --surface: #FFFFFF; --surface-2: #FBEFFC; --plate: #FFFBFF; --ink: #2E1038; --ink-2: #6B4A78; --line: #E7BFEA; --grid: #F2D9F4;
+  --band: rgba(143, 44, 172, .10); --accent: #8F2CAC; --accent-ink: #FFFFFF; --accent-soft: #F0D0F7; --good: #1E7F5C; --warn: #964B00; --crit: #BE1E4F;
+  --tete: #8F2CAC; --tete-ink: #FFFFFF; --tete-ink-2: #F8DDFF; --tete-line: #8F2CAC;
+  --motif: radial-gradient(ellipse 12px 16px at 12px 0, #8F2CAC 97%, transparent) 0 0 / 66px 17px, radial-gradient(ellipse 11px 9px at 35px 0, #8F2CAC 97%, transparent) 0 0 / 66px 17px, radial-gradient(ellipse 10px 13px at 56px 0, #8F2CAC 97%, transparent) 0 0 / 66px 17px; --motif-h: 17px;
+  --f-legumes: #2BB673; --f-fruits: #FF7A3D; --f-feculents: #FFB703; --f-pain: #C98445; --f-proteines: #F0386B; --f-laitiers: #2E9BF0; --f-fromage: #FFCB2E; --f-gras: #A3B018; --f-sucre: #F049B5; --f-sale: #B07A5A; --f-plats: #7B4DFF;
+  --font-display: 'Fredoka', 'Baloo 2', system-ui, sans-serif; --r: 22px; --r-sm: 14px;
+}
+[data-visuel="bonbon"][data-mode="dark"] {
+  --bg: #1D0C26; --surface: #2B1538; --surface-2: #3B2049; --plate: #240F30; --ink: #FBEBFF; --ink-2: #CFA9DB; --line: #54306A; --grid: #40234F;
+  --band: rgba(255, 143, 208, .14); --accent: #FF8FD0; --accent-ink: #2E1038; --accent-soft: #5A2560; --good: #6FE0AE; --warn: #FFB861; --crit: #FF8AA5;
+  --tete: #6D1F86; --tete-ink: #FFFFFF; --tete-ink-2: #F3CDFF; --tete-line: #6D1F86;
+  --motif: radial-gradient(ellipse 12px 16px at 12px 0, #6D1F86 97%, transparent) 0 0 / 66px 17px, radial-gradient(ellipse 11px 9px at 35px 0, #6D1F86 97%, transparent) 0 0 / 66px 17px, radial-gradient(ellipse 10px 13px at 56px 0, #6D1F86 97%, transparent) 0 0 / 66px 17px;
+}
+
+/* ---------- En-tête et motif ---------- */
+[data-visuel] body::before { background: var(--tete); }
+[data-visuel] .entete { background: var(--tete); color: var(--tete-ink); border-bottom-color: var(--tete-line); }
+[data-visuel] .entete::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--motif-h); background: var(--motif); pointer-events: none; }
+[data-visuel] .etat-synchro { color: var(--tete-ink-2); }
+[data-visuel] .etat-synchro[data-statut="local"] .point, [data-visuel] .etat-synchro[data-statut="hors_ligne"] .point { background: var(--tete-ink-2); }
+[data-visuel]:not([data-visuel="potager"]) .etat-synchro .point { box-shadow: 0 0 0 2px #fff; }
+[data-visuel] .puce-profil { color: var(--ink); }
+
+/* ---------- Formes communes aux visuels colorés (tous sauf Potager) ---------- */
+[data-famille="legumes"] { --c: var(--f-legumes); --picto: "🥦"; } [data-famille="fruits"] { --c: var(--f-fruits); --picto: "🍎"; }
+[data-famille="feculents"] { --c: var(--f-feculents); --picto: "🍝"; } [data-famille="pain"] { --c: var(--f-pain); --picto: "🥖"; }
+[data-famille="proteines"] { --c: var(--f-proteines); --picto: "🍗"; } [data-famille="laitiers"] { --c: var(--f-laitiers); --picto: "🥛"; }
+[data-famille="fromage"] { --c: var(--f-fromage); --picto: "🧀"; } [data-famille="gras"] { --c: var(--f-gras); --picto: "🧈"; }
+[data-famille="sucre"] { --c: var(--f-sucre); --picto: "🍪"; } [data-famille="sale"] { --c: var(--f-sale); --picto: "🥨"; }
+[data-famille="plats"] { --c: var(--f-plats); --picto: "🍕"; }
+
+:root[data-visuel]:not([data-visuel="potager"]) {
+  & main { padding-top: calc(18px + var(--motif-h)); }
+  & h1 { font-size: 1.95rem; color: var(--accent); }
+  & h2 { font-size: 1.28rem; color: var(--accent); }
+  & .tuile { background: color-mix(in srgb, var(--c) 24%, var(--surface)); border-color: color-mix(in srgb, var(--c) 55%, var(--surface)); min-height: 96px; }
+  & .tuile .bande { display: none; }
+  & .tuile small { color: var(--ink); }
+  & .tuile::after { content: var(--picto); position: absolute; right: 8px; bottom: 6px; font-size: 26px; line-height: 1; }
+  & .carte:has(> .score-tete) { background: var(--accent-soft); border-color: transparent; }
+  & .carte:has(> .score-tete) .indicateur { background: var(--surface); }
+  & .carte:has(> .score-tete) :is(.discret, .label) { color: var(--ink); }
+  & .indicateur .jauge { height: 7px; }
+  & .energie-valeur { color: var(--accent); font-size: 2rem; }
+  & .energie-jauge { height: 22px; border-radius: 11px; }
+  & .nutri-piste { height: 11px; border-radius: 6px; }
+  & .barre-piste { height: 13px; }
+}
+@supports (content: "x" / "") { :root[data-visuel]:not([data-visuel="potager"]) .tuile::after { content: var(--picto) / ""; } }
+:root[data-visuel="bistrot"][data-mode="dark"] .carte { border-style: dashed; }
+@media (min-width: 900px) {
+  :root[data-visuel]:not([data-visuel="potager"]) .nav { padding-top: calc(16px + var(--motif-h)); z-index: 15; }
+}
+
+/* ---------- Écran Apparence ---------- */
+.visuels { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.visuel { display: grid; grid-template-rows: auto 1fr; padding: 0; text-align: left; cursor: pointer; overflow: hidden; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); }
+.visuel[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.visuel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.visuel-tete { position: relative; background: var(--tete); color: var(--tete-ink); padding: 9px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--tete-line); font: 700 1.2rem/1.25 var(--font-display); }
+.visuel-tete::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--motif-h); background: var(--motif); }
+.visuel-tete small { font: 650 .75rem/1.4 var(--font-text); }
+.visuel-corps { display: grid; gap: 10px; align-content: start; padding: calc(12px + var(--motif-h)) 14px 14px; }
+.visuel-couleurs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.visuel-couleurs i { height: 26px; border-radius: var(--r-sm); }
+.visuel-corps span:last-child { font-size: .88rem; line-height: 1.4; }

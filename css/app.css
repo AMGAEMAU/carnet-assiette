@@ -72,7 +72,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
 /* ---------- Coquille ---------- */
-.app { display: grid; grid-template-columns: 1fr; min-height: 100%; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100%; }
 .entete {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line);
   display: flex; align-items: center; gap: 12px; padding-block: 10px;
@@ -127,7 +127,8 @@ main { padding-block: 18px calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ---------- Blocs ---------- */
-.carte { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.carte { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+input[type="file"], select { max-width: 100%; }
 .carte-titre { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .grille-2 { display: grid; gap: 18px; grid-template-columns: 1fr; }
 @media (min-width: 900px) { .grille-2 { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: start; } }
